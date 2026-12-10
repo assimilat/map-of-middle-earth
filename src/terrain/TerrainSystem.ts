@@ -1,7 +1,7 @@
 import { DynamicDrawUsage, InstancedBufferAttribute, Mesh } from 'three/webgpu';
 import type { FrameContext, InitContext, System } from '../core/types.ts';
 import type { World } from '../world/World.ts';
-import { Cdlod } from './cdlod.ts';
+import { Cdlod, cdlodRootSize } from './cdlod.ts';
 import { groundMaps } from './groundMaps.ts';
 import { createPatchGeometry } from './patchGeometry.ts';
 import { createTerrainMaterial } from './terrainMaterial.ts';
@@ -27,7 +27,7 @@ export class TerrainSystem implements System {
 
   async init(ctx: InitContext): Promise<void> {
     const q = ctx.quality.terrain;
-    this.cdlod = new Cdlod(this.world.spec, this.world.heights, { rootSize: 320, levels: 8, rangeK: q.lodRangeK });
+    this.cdlod = new Cdlod(this.world.spec, this.world.heights, { rootSize: cdlodRootSize(this.world.spec.width, this.world.spec.depth), levels: 8, rangeK: q.lodRangeK });
     this.patchAttr.setUsage(DynamicDrawUsage);
     const geometry = createPatchGeometry(q.patchGrid);
     geometry.setAttribute('patch', this.patchAttr);

@@ -18,7 +18,11 @@ def bake_regions(cfg: Config) -> tuple[list[str], np.ndarray]:
     w, h = cfg.W // ds, cfg.H // ds
     px_km = cfg.px_km * ds
     gj = json.loads(cfg.path("data", "world", "regions.geojson").read_text(encoding="utf-8"))
-    feats = sorted(gj["features"], key=lambda f: f["properties"]["index"])
+    # a region tagged `content` (e.g. 'v2': the areas beyond the V1 frame) bakes only in presets that
+    # enable that content layer, so the V1 bake keeps its region list (and look texture) unchanged
+    content = set(cfg.world["frames"][cfg.preset].get("content", ["v1"]))
+    feats = [f for f in gj["features"] if f["properties"].get("content", "v1") in content]
+    feats = sorted(feats, key=lambda f: f["properties"]["index"])
     ids = [f["properties"]["id"] for f in feats]
     assert [f["properties"]["index"] for f in feats] == list(range(len(feats))), "region indices must be 0..N-1"
     t = Affine(px_km, 0, cfg.x0_km, 0, -px_km, cfg.y1_km)  # regions are authored in km

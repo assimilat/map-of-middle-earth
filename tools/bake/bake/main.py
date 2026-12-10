@@ -38,11 +38,12 @@ class Bake:
         w = cfg.world
         src = [file_stamp(cfg.path(*w["source"]["dem"].split("/"))), file_stamp(cfg.path(*w["source"]["vectors"].split("/")))]
         V = {k: v for k, v in w["vertical"].items() if k != "notes"}
-        self.keys["dem"] = digest("dem", w["frame"], w["heightfield"], w["vertical"]["demCalibration"], src[0])
+        anchor = w["frames"][cfg.preset].get("demAnchor")
+        self.keys["dem"] = digest("dem", w["frame"], w["heightfield"], w["vertical"]["demCalibration"], src[0], *([anchor, w["frames"][anchor]] if anchor else []))
         self.keys["coast"] = digest("coast", self.keys["dem"], w["coast"], V["seaLevelMetres"], src[1], code_stamp("coast"))
         self.keys["vectors"] = digest("vectors", w["frame"], w["heightfield"], src[1], code_stamp("vectors"))
         regions_txt = cfg.path("data", "world", "regions.geojson").read_text(encoding="utf-8")
-        self.keys["regions"] = digest("regions", w["frame"], w["heightfield"], regions_txt, code_stamp("regions"))
+        self.keys["regions"] = digest("regions", w["frame"], w["heightfield"], w["frames"][cfg.preset].get("content"), regions_txt, code_stamp("regions"))
         self.keys["relief"] = digest("relief", self.keys["coast"], V, w["seeds"], w["rivers"]["classes"], src[1], code_stamp("relief", "vectors"))
         self.keys["hydro"] = digest("hydro", self.keys["relief"], w["rivers"], w.get("lakes"), code_stamp("hydro", "snap", "profiles", "vectors", "flow"))
         self.keys["mask"] = digest("mask", self.keys["hydro"], code_stamp("terrainmask", "flow"))
@@ -158,7 +159,7 @@ def main(argv: list[str]) -> None:
         run = set(STEPS) - {"dem"}
     if args.no_preview:
         run.discard("preview")
-    print(f"[bake] frame x {cfg.x0_km}..{cfg.x1_km} km, y {cfg.y0_km}..{cfg.y1_km} km → {cfg.W}x{cfg.H} @ {cfg.px_km} km/px; steps {','.join(s for s in STEPS if s in run)}")
+    print(f"[bake] frame preset {cfg.preset}: x {cfg.x0_km}..{cfg.x1_km} km, y {cfg.y0_km}..{cfg.y1_km} km → {cfg.W}x{cfg.H} @ {cfg.px_km} km/px; steps {','.join(s for s in STEPS if s in run)}")
     b = Bake(cfg, run)
     with Timer("bake"):
         for s in STEPS:

@@ -6,17 +6,43 @@
     "dem": "data/source/arda/rasters/32k/dem.vrt",
     "vectors": "data/source/arda/vectors/vectors.gpkg"
   },
-  "frame": {
-    "xMinKm": 100,
-    "xMaxKm": 1700,
-    "yMinKm": 440,
-    "yMaxKm": 1400
-  },
-  "heightfield": {
-    "width": 4000,
-    "height": 2400,
-    "kmPerPixel": 0.4,
-    "lookMaskDownsample": 4
+  "frames": {
+    "notes": "Named world-frame presets (ME-GIS km). originKm = the world origin for every preset (the V1 frame centre): world coordinates, and everything hashed or noised in world space (stamp roughness, vegetation cells, shader noise), are the same in every preset, so a larger frame renders the V1 area exactly like v1. The active preset comes from the MOME_FRAME environment variable (bake, Node tools, and the page through the Vite define __MOME_FRAME__), else `default`. Each preset bakes into its own folder (bakedDir; MOME_WORLD_DIR still overrides what the page and the checks read) and enables the content layers it lists (demAnchor: the named preset's window is resampled exactly as that preset's bake does it, so heights match inside it): 'v1' = the locked V1 world (landmarks, places, markers and roads without a `content` tag), 'v2' = the additions for the whole map (landmarks / places / markers tagged content 'v2'). v1 is what the locked film and the QA sentinels use and must keep rendering bit-identically; full covers the whole ME-GIS / Arda DEM extent (Forodwaith and the Ice Bay to Harad, the western sea margin to the east beyond the Sea of Rhun) minus the DEM's outermost ~1.2 km on the south and east edges (a border of spurious high values in the source quadrants).",
+    "default": "v1",
+    "originKm": [900, 920],
+    "v1": {
+      "frame": {
+        "xMinKm": 100,
+        "xMaxKm": 1700,
+        "yMinKm": 440,
+        "yMaxKm": 1400
+      },
+      "heightfield": {
+        "width": 4000,
+        "height": 2400,
+        "kmPerPixel": 0.4,
+        "lookMaskDownsample": 4
+      },
+      "bakedDir": "data/baked",
+      "content": ["v1"]
+    },
+    "full": {
+      "frame": {
+        "xMinKm": 0,
+        "xMaxKm": 1996,
+        "yMinKm": 4,
+        "yMaxKm": 2000
+      },
+      "heightfield": {
+        "width": 4990,
+        "height": 4990,
+        "kmPerPixel": 0.4,
+        "lookMaskDownsample": 4
+      },
+      "bakedDir": "data/baked-full",
+      "content": ["v1", "v2"],
+      "demAnchor": "v1"
+    }
   },
   "vertical": {
     "notes": "Terrain height in world units = exaggeration * H * (h/H)^gamma with h = (DEM metres - seaLevelMetres)/1000 and H = referenceKm. The ME-DEM datum puts sea level at 16 grey levels (304.8 m): DEM values below it are real shelf bathymetry; seas are below-datum regions connected to coast.seaSeedsKm. Relief is split by scale (vertical v2): a Gaussian low-pass (macroSigmaKm) keeps the full exaggeration so ranges tower, the meso band between macroSigmaKm and mesoSigmaKm is scaled by detailRatio, and the micro band below mesoSigmaKm by microRatio, so ranges read as massive eroded bodies instead of needle fields while peaks stay recognisable. Inside a Gaussian band around every canon river (valleyBandKm) the split relief is pulled back down to the unsplit exaggeration where the low-pass lifted it (narrow valley floors next to ranges), never raised. seaArtefacts: declared DEM digitising artefacts under the sea (corridors) whose narrow ridges are removed by a grey opening of the sea floor (radiusKm).",

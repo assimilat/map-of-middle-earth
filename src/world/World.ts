@@ -11,6 +11,7 @@ import placesJson from '../../data/world/places.json';
 import looksJson from '../../data/world/looks.json';
 import { WorldSpec, type MaskFile } from './WorldSpec.ts';
 import { HeightField } from './HeightField.ts';
+import { contentEnabled } from './framePreset.ts';
 
 export interface PlaceDef {
   id: string;
@@ -25,6 +26,8 @@ export interface PlaceDef {
   parent?: string;
   /** the landmark sits on / over water by design: its stamps may raise river or lake cells */
   onRiver?: boolean;
+  /** content layer (world.json `frames`; absent = 'v1'): places of 'v2' additions exist only where enabled */
+  content?: string;
 }
 
 export interface Place extends PlaceDef {
@@ -136,6 +139,7 @@ export class World {
 
     const places = new Map<string, Place>();
     for (const def of placesJson.places as PlaceDef[]) {
+      if (!contentEnabled(def.content)) continue;
       const off = def.displayOffsetKm ?? [0, 0];
       const [cx, cz] = spec.kmToWorld(def.canonical[0], def.canonical[1]);
       const [x, z] = spec.kmToWorld(def.canonical[0] + off[0], def.canonical[1] + off[1]);

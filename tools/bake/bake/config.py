@@ -14,6 +14,16 @@ ROOT = Path(__file__).resolve().parents[3]
 SOURCE_DIR = Path(os.environ["MOME_SOURCE_DIR"]).resolve() if os.environ.get("MOME_SOURCE_DIR") else ROOT / "data" / "source"
 
 
+def resolve_preset(world: dict, name: str | None = None) -> tuple[str, dict]:
+    """The active frame preset (world.json `frames`): `name`, else MOME_FRAME, else frames.default."""
+    frames = world["frames"]
+    name = name or os.environ.get("MOME_FRAME") or frames["default"]
+    presets = {k: v for k, v in frames.items() if isinstance(v, dict)}
+    if name not in presets:
+        raise SystemExit(f"unknown frame preset {name!r} (MOME_FRAME); known: {sorted(presets)}")
+    return name, presets[name]
+
+
 @dataclass
 class Config:
     world: dict
@@ -26,6 +36,7 @@ class Config:
     y1_km: float
     out: Path
     cache: Path
+    preset: str = "v1"
 
     @property
     def px_m(self) -> float:
@@ -38,14 +49,16 @@ class Config:
 
     @property
     def centre_km(self) -> tuple[float, float]:
-        return ((self.x0_km + self.x1_km) / 2, (self.y0_km + self.y1_km) / 2)
+        """The world origin (world.json frames.originKm, the V1 frame centre — the same for every preset)."""
+        o = self.world["frames"]["originKm"]
+        return (float(o[0]), float(o[1]))
 
     def km_to_px(self, x_km, y_km):
         """ME-GIS km → fractional pixel (col,row) (pixel centres at +0.5)."""
         return (x_km - self.x0_km) / self.px_km, (self.y1_km - y_km) / self.px_km
 
     def km_to_world(self, x_km, y_km):
-        """ME-GIS km → world (X, Z): origin at frame centre, X east, -Z north."""
+        """ME-GIS km → world (X, Z): origin at frames.originKm, X east, -Z north."""
         cx, cy = self.centre_km
         return x_km - cx, cy - y_km
 
@@ -55,18 +68,22 @@ class Config:
         return ROOT.joinpath(*parts)
 
 
-def load() -> Config:
+def load(preset: str | None = None) -> Config:
     world = json.loads((ROOT / "data" / "world" / "world.json").read_text(encoding="utf-8"))
+    name, p = resolve_preset(world, preset)
+    # the rest of the bake reads world["frame"] / world["heightfield"]: the resolved preset's
+    world["frame"] = p["frame"]
+    world["heightfield"] = p["heightfield"]
     f = world["frame"]
     hf = world["heightfield"]
     W, H, px = hf["width"], hf["height"], hf["kmPerPixel"]
     assert abs((f["xMaxKm"] - f["xMinKm"]) - W * px) < 1e-6, "frame width must equal width*kmPerPixel"
     assert abs((f["yMaxKm"] - f["yMinKm"]) - H * px) < 1e-6, "frame height must equal height*kmPerPixel"
-    out = ROOT / "data" / "baked"
+    out = ROOT.joinpath(*p.get("bakedDir", "data/baked").split("/"))
     cache = out / "cache"
     out.mkdir(parents=True, exist_ok=True)
     cache.mkdir(parents=True, exist_ok=True)
-    return Config(world, W, H, px, f["xMinKm"], f["xMaxKm"], f["yMinKm"], f["yMaxKm"], out, cache)
+    return Config(world, W, H, px, f["xMinKm"], f["xMaxKm"], f["yMinKm"], f["yMaxKm"], out, cache, name)
 
 
 class Timer:

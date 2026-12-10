@@ -3,6 +3,8 @@
  * VegetationSystem (instance retirement) and canopyShell.ts (the terrain's shell). No three / TSL imports.
  */
 
+import { FRAME_DEPTH_KM, FRAME_WIDTH_KM, texelsAlong } from '../world/framePreset.ts';
+
 /** Switch: off = no retirement, no shell (the S3 instanced forests everywhere). */
 export const SHELL_ON = true;
 
@@ -35,5 +37,7 @@ export function shellBand(pxPerKm: number, tierScale: number, out: { near: numbe
   out.far = ((SHELL_CROWN_KM * pxPerKm) / SHELL_FAR_PX) * tierScale;
 }
 
-export const SHELL_W = 512;
-export const SHELL_H = 307;
+/** 3.125 km per texel over the frame (512 × 307 over the V1 frame) */
+export const SHELL_KM = 3.125;
+export const SHELL_W = texelsAlong(FRAME_WIDTH_KM, SHELL_KM);
+export const SHELL_H = texelsAlong(FRAME_DEPTH_KM, SHELL_KM);

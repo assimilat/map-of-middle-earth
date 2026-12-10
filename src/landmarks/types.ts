@@ -133,6 +133,11 @@ export interface LandmarkDefinition {
   id: string;
   placeId: string;
   tier: 'A' | 'B';
+  /**
+   * content layer (world.json `frames`): absent = 'v1' (the locked V1 world); 'v2' = an addition that only
+   * frame presets enabling 'v2' (e.g. `full`) build, so the v1 preset keeps rendering the locked world
+   */
+  content?: string;
   headingDeg?: number;
   /** fixed uniform DESIGN scale of the proxy/model (km multiplier) — never camera dependent; stamps are unscaled */
   scale?: number;

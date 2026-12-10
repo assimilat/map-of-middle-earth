@@ -26,18 +26,22 @@ const PLAYWRIGHT_DISABLED_FEATURES = [
 const OUR_DISABLED_FEATURES = ['CalculateNativeWinOcclusion'];
 
 /**
- * Linux: Chrome only hands a page a hardware WebGPU adapter with Vulkan enabled, and headless Chrome on
+ * Linux: Chrome only hands a page a hardware WebGPU adapter with Dawn on Vulkan, and headless Chrome on
  * Linux gets only SwiftShader (the software fallback the engine refuses) even then. So on Linux the
- * capture browser runs headed with `--enable-features=Vulkan` inside a private Xvfb display (started
- * here, stopped with the context; nothing appears on the user's screen). Like --disable-features, Chrome
- * honours only the last --enable-features switch: keep Playwright's own entry in the list.
- * MOME_XVFB=0 uses the current $DISPLAY instead (a visible window).
+ * capture browser runs headed with the Vulkan switches inside a private Xvfb display (started here,
+ * stopped with the context; nothing appears on the user's screen). Use a recent Chromium
+ * (MOME_CHROME=/usr/bin/chromium; Chrome 143 exposed only the GLES compat adapter). Like
+ * --disable-features, Chrome honours only the last --enable-features switch: keep Playwright's own entry.
+ * MOME_XVFB=0 or MOME_CHROME_HEADED=1 use the current $DISPLAY instead (a visible window, or one you
+ * provide, e.g. `xvfb-run -a`). MOME_CHROME_ARGS adds host-specific switches (space separated).
  */
 const LINUX = process.platform === 'linux';
 const PLAYWRIGHT_ENABLED_FEATURES = ['CDPScreenshotNewSurface'];
+const PLATFORM_ARGS = LINUX ? [`--enable-features=${[...PLAYWRIGHT_ENABLED_FEATURES, 'Vulkan'].join(',')}`, '--use-angle=vulkan'] : [];
+const EXTRA_ARGS = (process.env.MOME_CHROME_ARGS ?? '').split(/\s+/).filter(Boolean);
 
 async function startXvfb(): Promise<{ display: string; proc: ChildProcess } | null> {
-  if (!LINUX || process.env.MOME_XVFB === '0' || !existsSync('/usr/bin/Xvfb')) return null;
+  if (!LINUX || process.env.MOME_XVFB === '0' || process.env.MOME_CHROME_HEADED === '1' || !existsSync('/usr/bin/Xvfb')) return null;
   // -displayfd: Xvfb picks a free display number and writes it to the given fd
   const proc = spawn('/usr/bin/Xvfb', ['-displayfd', '3', '-screen', '0', '1920x1080x24', '-nolisten', 'tcp'], {
     stdio: ['ignore', 'ignore', 'ignore', 'pipe'],
@@ -65,8 +69,9 @@ export async function launchChrome(opts: { headed?: boolean } = {}): Promise<Bro
   const xvfb = await startXvfb();
   const ctx = await chromium.launchPersistentContext(chromeProfileDir(), {
     ...(exe ? { executablePath: exe } : { channel: 'chrome' }),
-    headless: LINUX ? false : !opts.headed,
-    ...(xvfb ? { env: { ...process.env, DISPLAY: xvfb.display } } : {}),
+    headless: LINUX ? false : !(opts.headed || process.env.MOME_CHROME_HEADED === '1'),
+    // a desktop GDK_SCALE (HiDPI Linux sessions) must not scale the capture viewport
+    ...(LINUX ? { env: { ...process.env, GDK_SCALE: '', ...(xvfb ? { DISPLAY: xvfb.display } : {}) } as Record<string, string> } : {}),
     viewport: { width: 1280, height: 720 },
     deviceScaleFactor: 1,
     args: [
@@ -78,7 +83,8 @@ export async function launchChrome(opts: { headed?: boolean } = {}): Promise<Bro
       '--disable-renderer-backgrounding',
       '--disable-background-timer-throttling',
       '--force-device-scale-factor=1',
-      ...(LINUX ? [`--enable-features=${[...PLAYWRIGHT_ENABLED_FEATURES, 'Vulkan'].join(',')}`] : []),
+      ...PLATFORM_ARGS,
+      ...EXTRA_ARGS,
     ],
   }).catch((e) => {
     xvfb?.proc.kill();

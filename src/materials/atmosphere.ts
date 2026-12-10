@@ -19,6 +19,7 @@ import { atmoLook, DECK_DEFAULT_HEIGHT, DECK_DEFAULT_TOP, deckLook, lookColor, l
 import type { World } from '../world/World.ts';
 import { SLAB } from '../diorama/slabSpec.ts';
 import { ORTHO, eyeFor, orthoUniforms } from '../render/ortho.ts';
+import { FRAME_DEPTH_KM, FRAME_WIDTH_KM, texelsAlong } from '../world/framePreset.ts';
 import { spillInScatter } from '../emission/spill.ts';
 
 type N = TslNode;
@@ -114,9 +115,10 @@ const ASH_MID_TAP = true;
 const DECK_GAP_FILL = true;
 const LUM_W = [0.2126, 0.7152, 0.0722] as const;
 
-/** Regional haze texture over the map frame (≈ 6.3 km per texel before the blur). */
-const HAZE_W = 256;
-const HAZE_H = 154;
+/** Regional haze texture over the map frame (6.25 km per texel before the blur: 256 × 154 over the V1 frame). */
+const HAZE_KM = 6.25;
+const HAZE_W = texelsAlong(FRAME_WIDTH_KM, HAZE_KM);
+const HAZE_H = texelsAlong(FRAME_DEPTH_KM, HAZE_KM);
 
 /** The ash deck's static field at a world point (CPU; see Atmosphere.deckAt). */
 export interface DeckSample {

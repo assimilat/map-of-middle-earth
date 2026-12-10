@@ -1,6 +1,6 @@
 /**
  * Node access to a baked world for validators and reports (no GPU): raw rasters, and the real World +
- * landmark stamp layer through a fetch shim over the bake directory (MOME_WORLD_DIR or data/baked).
+ * landmark stamp layer through a fetch shim over the bake directory (MOME_WORLD_DIR or the frame preset's bake).
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,11 +10,13 @@ import type { World } from '../../src/world/World.ts';
 import type { LandmarkDefinition } from '../../src/landmarks/types.ts';
 import type { Stamp } from '../../src/world/stamps.ts';
 import { waitForMemory } from '../capture/host.ts';
+import { contentEnabled, FRAME_PRESET } from '../../src/world/framePreset.ts';
 
 export const ROOT = process.cwd();
 
+/** MOME_WORLD_DIR, else the active frame preset's bake (MOME_FRAME; data/baked for v1). */
 export function bakedDir(): string {
-  return process.env.MOME_WORLD_DIR ?? join(ROOT, 'data/baked');
+  return process.env.MOME_WORLD_DIR ?? join(ROOT, ...FRAME_PRESET.bakedDir.split('/'));
 }
 
 export function hasBake(dir: string): boolean {
@@ -70,7 +72,10 @@ export async function loadLandmarks(): Promise<LandmarkDefinition[]> {
   const dir = join(ROOT, 'src/landmarks');
   for (const d of readdirSync(dir).sort()) {
     const f = join(dir, d, 'index.ts');
-    if (existsSync(f)) out.push(((await import(pathToFileURL(f).href)) as { default: LandmarkDefinition }).default);
+    if (!existsSync(f)) continue;
+    const def = ((await import(pathToFileURL(f).href)) as { default: LandmarkDefinition }).default;
+    // the page's registry filters by the frame preset's content layers: so do the checks
+    if (contentEnabled(def.content)) out.push(def);
   }
   return out;
 }

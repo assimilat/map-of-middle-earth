@@ -1,4 +1,5 @@
 import worldJson from '../../data/world/world.json';
+import { FRAME, FRAME_PRESET_NAME, ORIGIN_KM } from './framePreset.ts';
 
 export interface MaskFile {
   file: string;
@@ -41,7 +42,8 @@ export type WorldJson = typeof worldJson;
 /**
  * Coordinate systems:
  *  - ME-GIS km: [x east, y north] — how every source datum and data/world/*.json is authored
- *  - world:     X east, Y up, Z south (−Z north), 1 unit = 1 km, origin at the frame centre
+ *  - world:     X east, Y up, Z south (−Z north), 1 unit = 1 km, origin at ME-GIS (900, 920) km (the V1
+ *               frame centre, kept for every frame preset)
  *  - map uv:    u = 0..1 west→east, v = 0..1 north→south (texture row 0 = north)
  */
 export class WorldSpec {
@@ -54,16 +56,19 @@ export class WorldSpec {
   readonly zMax: number;
 
   constructor(readonly manifest: BakedManifest) {
-    const f = worldJson.frame;
-    this.cx = (f.xMinKm + f.xMaxKm) / 2;
-    this.cy = (f.yMinKm + f.yMaxKm) / 2;
+    const f = FRAME;
+    // the world origin (framePreset ORIGIN_KM: the V1 frame centre for every preset)
+    this.cx = ORIGIN_KM[0];
+    this.cy = ORIGIN_KM[1];
     this.xMin = f.xMinKm - this.cx;
     this.xMax = f.xMaxKm - this.cx;
     this.zMin = this.cy - f.yMaxKm;
     this.zMax = this.cy - f.yMinKm;
     const m = manifest.world;
     if (Math.abs(m.xMin - this.xMin) > 1e-6 || Math.abs(m.zMax - this.zMax) > 1e-6) {
-      throw new Error('Baked data frame does not match data/world/world.json — run `pnpm bake`');
+      throw new Error(
+        `Baked data frame does not match the '${FRAME_PRESET_NAME}' frame preset of data/world/world.json — run \`MOME_FRAME=${FRAME_PRESET_NAME} pnpm bake\` (or point MOME_WORLD_DIR at that preset's bake)`,
+      );
     }
   }
 
