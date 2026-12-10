@@ -5,7 +5,7 @@ import type { WorldSpec } from '../world/WorldSpec.ts';
 /**
  * CDLOD quadtree selection (Strugar 2009, simplified).
  *
- * The frame (1600 x 960 km) is tiled by square root nodes; each level halves the node size.
+ * The frame (V1: 1600 x 960 km) is tiled by square root nodes (cdlodRootSize); each level halves the node size.
  * LOD 0 is the finest. A node of LOD l is drawn only within ranges[l] of the camera; vertices
  * morph towards the next-coarser grid as they approach ranges[l], so neighbouring LODs meet
  * without cracks. Quadrants of a node whose child is out of range are drawn at the parent's
@@ -18,6 +18,23 @@ export interface CdlodOptions {
   levels: number;
   /** ranges[l] = rangeK * leafSize * 2^l */
   rangeK: number;
+}
+
+/**
+ * Root node size for a frame: the root grid must tile the frame exactly (a partial root column would hang
+ * past the board edge, its heights clamped into streaks). The nominal size is kept where it divides both
+ * sides (the V1 frame: 1600 × 960 km → 320), else the frame is split into the nearest whole number of
+ * roots per side, which must agree on both axes (full: 1996 km → 6 roots of 332.7 km).
+ */
+export function cdlodRootSize(width: number, depth: number, nominal = 320): number {
+  const nx = Math.max(1, Math.round(width / nominal));
+  const nz = Math.max(1, Math.round(depth / nominal));
+  const sx = width / nx;
+  const sz = depth / nz;
+  if (Math.abs(sx - sz) > 1e-6 * nominal) {
+    throw new Error(`CDLOD: the frame (${width} × ${depth} km) cannot be tiled by square roots near ${nominal} km (${sx.toFixed(2)} vs ${sz.toFixed(2)})`);
+  }
+  return sx;
 }
 
 export class Cdlod {

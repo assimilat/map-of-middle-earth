@@ -121,6 +121,7 @@ def export_all(cfg: Config, hy: dict, rivers: list[dict], vec: dict, reg: dict, 
     manifest = {
         "version": 2,
         "createdAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "preset": cfg.preset,
         "frame": cfg.world["frame"],
         "centreKm": [cx, cy],
         "world": {

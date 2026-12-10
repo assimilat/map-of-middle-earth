@@ -1,12 +1,11 @@
-import worldJson from '../../data/world/world.json';
+import { FRAME, ORIGIN_KM } from '../world/framePreset.ts';
 
-const f = worldJson.frame;
-const cx = (f.xMinKm + f.xMaxKm) / 2;
-const cy = (f.yMinKm + f.yMaxKm) / 2;
+const f = FRAME;
+const [cx, cy] = ORIGIN_KM;
 
 /**
- * Physical dimensions of the diorama slab (world units = km). The map frame comes from
- * data/world/world.json (same maths as WorldSpec); the rest is the craft of the base.
+ * Physical dimensions of the diorama slab (world units = km). The map frame comes from the active
+ * frame preset of data/world/world.json (framePreset.ts; same maths as WorldSpec); the rest is the craft of the base.
  * Shared with the environment (shadow bounds).
  */
 export const SLAB = {
