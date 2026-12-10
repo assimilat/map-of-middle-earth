@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { freemem } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -31,8 +31,23 @@ export interface HostMemory {
   commitFreeMB: number | null;
 }
 
+/**
+ * Linux: os.freemem() is MemFree, which leaves out the reclaimable page cache (a busy host with
+ * 30 GB of cache reports a few GB "free"); MemAvailable is the kernel's estimate of what new
+ * allocations can get, the equivalent of Windows' free + standby.
+ */
+function linuxAvailableBytes(): number | null {
+  try {
+    const m = /^MemAvailable:\s+(\d+)\s+kB/m.exec(readFileSync('/proc/meminfo', 'utf8'));
+    return m ? Number(m[1]) * 1024 : null;
+  } catch {
+    return null;
+  }
+}
+
 export function hostMemory(withCommit = true): HostMemory {
-  const availMB = Math.round(freemem() / MB);
+  const avail = process.platform === 'linux' ? (linuxAvailableBytes() ?? freemem()) : freemem();
+  const availMB = Math.round(avail / MB);
   let commitFreeMB: number | null = null;
   if (withCommit && process.platform === 'win32') {
     try {
