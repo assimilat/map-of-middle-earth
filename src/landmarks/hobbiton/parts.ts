@@ -448,7 +448,10 @@ export function hobbitHole(k: ProxyKit, o: HoleOpts): Hole {
   const A = P(0, -t); // the front's centre at floor level
   const stone = DUG_STONE[Math.floor(k.r(50) * DUG_STONE.length)];
   const thick = 0.012;
-  k.cut({ at: A, yawDeg: yaw, halfWidth: hwB, halfWidthFront: hwF, back: thick * 0.5, front: t + D + 0.004, floor: ty });
+  // (back past the door's recess: near the Hill's crown the hillside behind the front stands within the
+  // openings' height, and a shallower cut left a sliver of turf showing between the front and the door)
+  const cutBack = r * 0.42 + 0.006;
+  k.cut({ at: A, yawDeg: yaw, halfWidth: hwB, halfWidthFront: hwF, back: cutBack, front: t + D + 0.004, floor: ty });
   // the floor of the cut: lawn, a flagged path down its middle (below)
   const floorOl: V2[] = [P(-hwB - 0.004, -t - 0.004), P(hwB + 0.004, -t - 0.004), P(hwF + 0.004, D + 0.006), P(-hwF - 0.004, D + 0.006)];
   // (a thin lawn on a dry-stone terrace base: where the hill falls away sideways, the base shows as a low
@@ -484,7 +487,7 @@ export function hobbitHole(k: ProxyKit, o: HoleOpts): Hole {
   const m = 10;
   for (let i = 0; i <= m; i++) {
     const u = -hwB - thick * 0.5 + ((2 * hwB + thick) * i) / m;
-    const [x, z] = P(u, -t - 0.008);
+    const [x, z] = P(u, -t - cutBack - 0.002);
     topOl.push([u, -(Math.max(k.ground(x, z), Math.abs(u) < surround + 0.01 ? fy + surround + 0.004 : wy + rw * 1.3 + 0.008) + 0.005 - y0)]);
   }
   const faceOl: V2[] = [[-hwB - thick * 0.5, 0.003], [hwB + thick * 0.5, 0.003], ...topOl.reverse()];
@@ -499,7 +502,7 @@ export function hobbitHole(k: ProxyKit, o: HoleOpts): Hole {
     const [bx, bz] = P(u, -t - 0.03);
     const [fx0, fz0] = P(u, -t + 0.008);
     const gB = k.ground(bx, bz) + 0.002;
-    const top = Math.max(k.ground(...P(u, -t - 0.008)), fy + surround + 0.004) + 0.006;
+    const top = Math.max(k.ground(...P(u, -t - cutBack - 0.002)), fy + surround + 0.004) + 0.006;
     lipIds.push([lip.v(bx, gB, bz, 0, 1, 0), lip.v(fx0, top, fz0, nx * 0.5, 0.85, nz * 0.5), lip.v(fx0, top - 0.007, fz0, nx, -0.2, nz), lip.v(bx, gB - 0.012, bz, 0, -1, 0)]);
   }
   for (let i = 0; i < m; i++)
@@ -523,7 +526,7 @@ export function hobbitHole(k: ProxyKit, o: HoleOpts): Hole {
       for (let i = 0; i <= nu; i++) {
         const u = -Uh + (2 * Uh * i) / nu;
         const s2 = (j / nv) * Vh;
-        const [x, z] = P(u, -t - 0.009 - s2);
+        const [x, z] = P(u, -t - cutBack - 0.003 - s2);
         const fu = Math.max(0, 1 - Math.max(0, Math.abs(u) - hwB * 0.7) / (Uh - hwB * 0.7));
         const fv = 1 - s2 / Vh;
         const lift = (short + 0.008) * (fu * fu * (3 - 2 * fu)) * (fv * fv * (3 - 2 * fv)) - 0.004;
