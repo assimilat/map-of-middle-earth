@@ -15,6 +15,7 @@ import { DioramaSystem } from '../diorama/DioramaSystem.ts';
 import { resolveShot, type ShotSpecInput } from '../camera/shots.ts';
 import { gradeUniforms } from '../render/PostPipeline.ts';
 import { LANDMARKS } from '../landmarks/registry.ts';
+import { markerLandmarks } from '../landmarks/markers.ts';
 import { LandmarkSystem } from '../landmarks/LandmarkSystem.ts';
 import { landmarkEmitters, landmarkExclusions, landmarkFalls, landmarkPools, landmarkReflectors, landmarkStamps, landmarkTreeCaps } from '../landmarks/world.ts';
 import { buildLandmarks } from '../landmarks/build.ts';
@@ -40,28 +41,30 @@ async function buildWorld(engine: Engine, quality: QualityTierId, shots: ShotSpe
   const mark = (k: string) => (engine.timings[k] = Math.round(performance.now()));
   const world = await World.load((m) => (status.textContent = `loading ${m}…`));
   mark('worldLoaded');
-  world.heights.setStamps(landmarkStamps(world, LANDMARKS));
+  // the hand-built landmarks plus the canon markers of the full frame (empty for the v1 preset)
+  const LMS = [...LANDMARKS, ...markerLandmarks(world)];
+  world.heights.setStamps(landmarkStamps(world, LMS));
   engine.heightAt = (x, z) => world.heights.sample(x, z);
   // landmark bookmarks join the shot list (explorer + capture)
   shots.push(...landmarkShots());
-  const built = await buildLandmarks(world, LANDMARKS);
+  const built = await buildLandmarks(world, LMS);
   mark('landmarksBuilt');
 
   const environment = new EnvironmentSystem(world);
   const terrain = new TerrainSystem(world);
   const water = new WaterSystem(world);
-  water.setPools(landmarkPools(world, LANDMARKS));
-  water.setReflectors(landmarkReflectors(world, LANDMARKS));
+  water.setPools(landmarkPools(world, LMS));
+  water.setReflectors(landmarkReflectors(world, LMS));
   const vegetation = new VegetationSystem(world);
-  vegetation.setExclusions(landmarkExclusions(world, LANDMARKS)); // before init → placed once
+  vegetation.setExclusions(landmarkExclusions(world, LMS)); // before init → placed once
   vegetation.setAuthored(built.flatMap((b) => b.trees));
   vegetation.setForests(built.flatMap((b) => b.forests));
-  vegetation.setTreeCaps(landmarkTreeCaps(world, LANDMARKS));
+  vegetation.setTreeCaps(landmarkTreeCaps(world, LMS));
   const diorama = new DioramaSystem(world);
   const landmarks = new LandmarkSystem(world, built);
   const emission = new EmissionSystem(world, built.flatMap((b) => b.lights));
   // S4 W3-E: plumes, falls, mist, the beam; crater sparks and beacon flames ride on the emission sprites
-  const effects = new EffectsSystem(world, { emitters: landmarkEmitters(world, LANDMARKS), falls: landmarkFalls(world, LANDMARKS), lights: emission.records, pools: landmarkPools(world, LANDMARKS) });
+  const effects = new EffectsSystem(world, { emitters: landmarkEmitters(world, LMS), falls: landmarkFalls(world, LMS), lights: emission.records, pools: landmarkPools(world, LMS) });
   // S5: the journey film (`?film=1` only — still pages never compile it, so their frames are untouched)
   const film = filmMode
     ? compileFilm({ world, landmarks: LANDMARKS, shots: shotsJson.shots as unknown as ShotSpecInput[], route: routeJson as unknown as RouteJson, timeline: timelineJson as unknown as TimelineJson, built })

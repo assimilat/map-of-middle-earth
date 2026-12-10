@@ -69,11 +69,11 @@ export async function checkLandmarks(world: World, landmarks: LandmarkDefinition
   let rebuilt = 0;
   const hashes = new Map<string, number>();
   for (const b of built) {
-    const v2 = shotlist.landmarks[b.id]?.status === 's3' || !!b.def.lodPx;
+    const v2 = shotlist.landmarks[b.id]?.status === 's3' || !!b.def.lodPx || !!b.def.budget;
     if (v2) rebuilt++;
     const sev = v2 ? out.errors : out.warnings;
     const tag = v2 ? '' : ' (legacy proxy)';
-    const budget = shotlist.landmarks[b.id]?.budget;
+    const budget = shotlist.landmarks[b.id]?.budget ?? b.def.budget;
     const t = b.stats.tris;
     const t0l = t[0] ?? 0;
     lod0 += t0l;
