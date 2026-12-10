@@ -5,9 +5,10 @@ import { env } from './environment.ts';
 import { strata, strataFootprint, strataSteep } from './strata.ts';
 import { gateCode, gateNode } from './gates.ts';
 import { spillIrradiance } from '../emission/spill.ts';
+import { structureDetail } from './structureTextures.ts';
 
 // NB: TSL vec3(new Color()) silently yields black in r186 — always use color(Color) for colour constants
-const { Fn, If, float, vec3, vec4, attribute, fract, min, mx_noise_float, positionWorld, positionLocal, normalGeometry, normalView, normalWorld, cameraPosition, reflect, normalize, positionViewDirection, fwidth, length, smoothstep, mix, clamp, max, abs, sin, step, floor, select, hash, dot, sRGBTransferEOTF } = tsl;
+const { Fn, If, float, vec2, vec3, vec4, attribute, texture, cross, pow, transformNormalToView, fract, min, mx_noise_float, positionWorld, positionLocal, normalGeometry, normalView, normalWorld, cameraPosition, reflect, normalize, positionViewDirection, fwidth, length, smoothstep, mix, clamp, max, abs, sin, step, floor, select, hash, dot, sRGBTransferEOTF } = tsl;
 
 /**
  * Noise class of rock faces (kit cliffs, `ProxyKit.cliff`): stone noise WITHOUT the masonry coursing +
@@ -190,6 +191,37 @@ export interface FamilyPreset {
   aoMin?: number;
   /** present → the family renders with the `glow` material */
   glow?: GlowPreset;
+  /** default CC0 texture layer of the family's parts (structureTextures.ts; none = procedural only) */
+  texture?: TextureLayer;
+}
+
+/**
+ * Texture layers of the structure material (S6+ structure detail): CC0 PBR sets prepared by
+ * tools/textures/prep.mjs into public/textures/structures (same order as its STRUCTURE_LAYERS). The vertex
+ * paint stays the albedo; a layer adds its luminance detail, normal relief and height (mortar, boards,
+ * reeds, tile lips) — so every landmark keeps its designed colours.
+ */
+export const TEXTURE_LAYERS = ['ashlar', 'rubble', 'basalt', 'plaster', 'timber', 'thatch', 'tiles', 'slate'] as const;
+export type TextureLayer = (typeof TEXTURE_LAYERS)[number];
+/**
+ * Default tile size of each layer in landmark-local km — the miniature's design scale (doors ≈ 0.03 km,
+ * ≈ 25× life), so a tile of dressed courses reads like a few metres of real wall at that scale.
+ */
+export const TEXTURE_TILE_KM: Record<TextureLayer, number> = { ashlar: 0.07, rubble: 0.06, basalt: 0.08, plaster: 0.1, timber: 0.05, thatch: 0.07, tiles: 0.05, slate: 0.05 };
+/** the `mat` vertex byte g encodes the tile size as g / 255 × TILE_MAX_KM */
+export const TILE_MAX_KM = 0.4;
+
+/**
+ * Packed `mat` bytes of a part (Uint8×4, normalised): r = texture layer + 1 (0 = procedural only), g = tile
+ * size (/ 255 × TILE_MAX_KM), b = per-part variation (shifts the texture and its tone, so repeated houses
+ * never share one pattern), a = reserved (0). Glow families and families without a layer get none.
+ */
+export function familyMat(fam: FamilyId, layer?: TextureLayer | 'none', tileKm?: number, variation = 0): [number, number, number, number] {
+  const p = FAMILY[fam];
+  const l = layer === 'none' ? undefined : (layer ?? p.texture);
+  if (!l || p.glow) return [0, 0, variation & 255, 0];
+  const tile = tileKm ?? TEXTURE_TILE_KM[l];
+  return [TEXTURE_LAYERS.indexOf(l) + 1, Math.min(255, Math.max(1, Math.round((tile / TILE_MAX_KM) * 255))), variation & 255, 0];
 }
 
 /** Default floor of the baked hemisphere AO (kit/ao.ts). */
@@ -209,15 +241,15 @@ export const GLOW_MAX = 16;
 const GLOW_SPILL_ALBEDO = 0.3;
 
 export const FAMILY: Record<FamilyId, FamilyPreset> = {
-  stone: { albedo: 0xd9d3c4, roughness: 0.82, metalness: 0, grain: 0.22, noise: NOISE.stone },
+  stone: { albedo: 0xd9d3c4, roughness: 0.82, metalness: 0, grain: 0.22, noise: NOISE.stone, texture: 'ashlar' },
   // near-black iron-dark stone (Barad-dûr, the Morannon): roughness 0.5 so edges catch the light
-  darkStone: { albedo: 0x201c1a, roughness: 0.5, metalness: 0.05, grain: 0.3, noise: NOISE.stone },
-  weathered: { albedo: 0x8a857a, roughness: 0.9, metalness: 0, grain: 0.3, noise: NOISE.stone },
-  plaster: { albedo: 0xe6dfcf, roughness: 0.9, metalness: 0, grain: 0.1, noise: NOISE.smooth },
-  wood: { albedo: 0x5a4330, roughness: 0.85, metalness: 0, grain: 0.3, noise: NOISE.wood },
-  thatch: { albedo: 0xa88a4a, roughness: 0.95, metalness: 0, grain: 0.35, noise: NOISE.fibre },
-  slate: { albedo: 0x5f6266, roughness: 0.7, metalness: 0, grain: 0.2, noise: NOISE.roof },
-  roofTile: { albedo: 0x8a4b32, roughness: 0.75, metalness: 0, grain: 0.25, noise: NOISE.roof },
+  darkStone: { albedo: 0x201c1a, roughness: 0.5, metalness: 0.05, grain: 0.3, noise: NOISE.stone, texture: 'basalt' },
+  weathered: { albedo: 0x8a857a, roughness: 0.9, metalness: 0, grain: 0.3, noise: NOISE.stone, texture: 'rubble' },
+  plaster: { albedo: 0xe6dfcf, roughness: 0.9, metalness: 0, grain: 0.1, noise: NOISE.smooth, texture: 'plaster' },
+  wood: { albedo: 0x5a4330, roughness: 0.85, metalness: 0, grain: 0.3, noise: NOISE.wood, texture: 'timber' },
+  thatch: { albedo: 0xa88a4a, roughness: 0.95, metalness: 0, grain: 0.35, noise: NOISE.fibre, texture: 'thatch' },
+  slate: { albedo: 0x5f6266, roughness: 0.7, metalness: 0, grain: 0.2, noise: NOISE.roof, texture: 'slate' },
+  roofTile: { albedo: 0x8a4b32, roughness: 0.75, metalness: 0, grain: 0.25, noise: NOISE.roof, texture: 'tiles' },
   gold: { albedo: 0xb8923a, roughness: 0.45, metalness: 0.5, grain: 0.12, noise: NOISE.smooth },
   obsidian: { albedo: 0x141619, roughness: 0.22, metalness: 0.1, grain: 0.06, noise: NOISE.smooth },
   iron: { albedo: 0x292b25, roughness: 0.5, metalness: 0.6, grain: 0.2, noise: NOISE.stone },
@@ -337,6 +369,8 @@ interface WeatherMasks {
   isFibre: TslNode;
   isRoof: TslNode;
   built: TslNode;
+  /** 1 where a CC0 texture layer draws the courses / boards / reeds (the procedural ones step back) */
+  tx: TslNode;
 }
 
 const lum = (c: TslNode): TslNode => dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -386,7 +420,8 @@ function weathering(p: TslNode, n: TslNode, n1: TslNode, n2: TslNode, ao: TslNod
   const rT = hash(crs.mul(53).add(2300000)).sub(0.5);
   const joint = float(1).sub(smoothstep(0.04, 0.16, fract(cy))).mul(W.joint);
   const courses = mix(float(-W.joint * 0.1), bT.add(rT).mul(W.courseTone).sub(joint), vis(W.course));
-  val = val.add(courses.mul(wall).mul(c.isStone));
+  const proc = float(1).sub(c.tx.mul(0.85));
+  val = val.add(courses.mul(wall).mul(c.isStone).mul(proc));
 
   // ---- rain / grime streaks on walls: hashed columns, each a long taper hanging from a hashed ledge
   // line (strongest just under it, a faint tail down the run), soft across the column; three widths,
@@ -425,7 +460,7 @@ function weathering(p: TslNode, n: TslNode, n1: TslNode, n2: TslNode, ao: TslNod
   const tj = hash(rRow.mul(31).add(tile.mul(7)).add(3100000)).sub(0.5).mul(W.roofJit);
   // the course pattern's mean, kept where the courses fade out (no value step with distance)
   const lipMean = W.roofLip * 0.225 - W.roofEdge * 0.06;
-  const rows = mix(float(-lipMean), tj.sub(lip), vis(W.roofRow));
+  const rows = mix(float(-lipMean), tj.sub(lip), vis(W.roofRow)).mul(proc);
   // the dark eave line of a roof part: its soffits (down-facing) always, its fascias (vertical) only where
   // a fascia is resolved — far LOD roofs regenerate their gable ends as vertical roof faces
   const eave = max(float(1).sub(smoothstep(0.02, 0.08, ny)).mul(vis(0.012, 1.2, 2.4)), float(1).sub(smoothstep(-0.45, -0.2, ny)));
@@ -438,7 +473,7 @@ function weathering(p: TslNode, n: TslNode, n1: TslNode, n2: TslNode, ao: TslNod
   const tRows = mix(float(W.thatchBand * 0.2), smoothstep(0.6, 1, tfr).mul(W.thatchBand), vis(W.thatchRow));
   const tfr2 = fract(p.y.div(W.thatchRow2).add(n1.mul(0.3)));
   const tRows2 = mix(float(W.thatchBand2 * 0.3), smoothstep(0.45, 1, tfr2).mul(W.thatchBand2), vis(W.thatchRow2));
-  const thatch = float(1).sub(tRows.add(tRows2).mul(slope)).add(n1.mul(W.thatchTone)).mul(eaveK);
+  const thatch = float(1).sub(tRows.add(tRows2).mul(slope).mul(proc)).add(n1.mul(W.thatchTone)).mul(eaveK);
   val = val.mul(mix(float(1), thatch, c.isFibre));
   const greyT = smoothstep(-0.15, 0.35, nD.sub(n1.mul(0.4))).mul(0.7);
   tint = tint.mul(mix(vec3(1), mix(vec3(1), vec3(0.8, 0.78, 0.76), greyT), c.isFibre));
@@ -455,7 +490,7 @@ function weathering(p: TslNode, n: TslNode, n1: TslNode, n2: TslNode, ao: TslNod
   const seam = float(1).sub(smoothstep(0, 0.16, fract(by))).mul(W.seam);
   const bId = floor(select(deck, p.z, along).div(W.boardLen).add(hash(bRow.mul(11).add(3500000)).mul(3)));
   const bj = hash(bRow.mul(37).add(bId.mul(5)).add(3700000)).sub(0.5).mul(W.boardJit);
-  const boards = mix(float(-W.seam * 0.08), bj.sub(seam), vis(W.board));
+  const boards = mix(float(-W.seam * 0.08), bj.sub(seam), vis(W.board)).mul(proc);
   val = val.mul(mix(float(1), float(1).add(boards), c.isWood));
   const greyW = smoothstep(-0.25, 0.3, nD.add(n1.mul(0.5))).mul(0.8);
   tint = tint.mul(mix(vec3(1), mix(vec3(0.9), vec3(0.68, 0.67, 0.66), greyW), c.isWood));
@@ -487,6 +522,65 @@ function weathering(p: TslNode, n: TslNode, n1: TslNode, n2: TslNode, ao: TslNod
   return vec4(mix(vec3(1), mul, c.built), amount.mul(c.built));
 }
 
+/**
+ * The CC0 texture layer of a structure fragment (S6+ structure detail; `mat` attribute, structureTextures.ts):
+ * walls and round towers sample it tri-planar in landmark-local km (sharpened weights; the dominant axis
+ * alone in preview), roof planes and thatch along the plane itself (courses run along the eaves). Returns
+ * `has` (0 / 1), the luminance-detail ratio (≈ 1 mean), the height (0 mortar / reed gaps … 1 faces) and
+ * a tangent-plane bump vector in local space (added to the geometry normal). All taps are unconditional
+ * (uniform control flow: derivatives / mips stay valid).
+ */
+function structureTexture(T: unknown, p: TslNode, nG: TslNode, planar: TslNode, full: boolean): { has: TslNode; ratio: TslNode; height: TslNode; bump: TslNode } {
+  const mat = attribute('mat', 'vec4');
+  const lf = floor(mat.r.mul(255).add(0.5)).sub(1);
+  const has = step(-0.5, lf).toVar();
+  const layer = max(lf, 0);
+  const tileK = max(mat.g.mul(TILE_MAX_KM), 0.002);
+  // per-part variation: a shift of whole tiles plus a fraction, so neighbours never repeat in step
+  const sh = mat.b.mul(255);
+  const q = p.div(tileK).add(vec3(fract(sh.mul(0.618)).mul(7.3), fract(sh.mul(0.414)).mul(5.1), fract(sh.mul(0.732)).mul(6.7))).toVar();
+  const an = abs(nG);
+  // the plane's own frame (roofs / thatch): horizontal along the eave, down the slope
+  const th = normalize(vec3(nG.z.negate(), 0, nG.x).add(vec3(1e-4, 0, 0)));
+  const bt = cross(nG, th);
+  const uvR = vec2(q.dot(th), q.dot(bt));
+  const uvX = vec2(q.z, q.y.negate());
+  const uvY = vec2(q.x, q.z);
+  const uvZ = vec2(q.x, q.y.negate());
+  const tex = (uv: TslNode) => texture(T, uv).depth(layer);
+  // bump of one projection: tangent-space x along the texture's u, y along image-up (rows are top-down)
+  const bumpOf = (s: TslNode, U: TslNode, Vup: TslNode) => U.mul(s.x.mul(2).sub(1)).add(Vup.mul(s.y.mul(2).sub(1)));
+  let ratio: TslNode;
+  let height: TslNode;
+  let bump: TslNode;
+  if (full) {
+    let w = pow(an, vec3(4));
+    w = w.div(w.x.add(w.y).add(w.z).add(1e-5));
+    const usePlanar = planar.greaterThan(0.5);
+    const sX = tex(uvX);
+    const sY = tex(select(usePlanar, uvR, uvY));
+    const sZ = tex(uvZ);
+    const wX = select(usePlanar, float(0), w.x);
+    const wY = select(usePlanar, float(1), w.y);
+    const wZ = select(usePlanar, float(0), w.z);
+    ratio = sX.z.mul(wX).add(sY.z.mul(wY)).add(sZ.z.mul(wZ)).mul(2);
+    height = sX.w.mul(wX).add(sY.w.mul(wY)).add(sZ.w.mul(wZ));
+    const bY = select(usePlanar, bumpOf(sY, th, bt.negate()), bumpOf(sY, vec3(1, 0, 0), vec3(0, 0, -1)));
+    bump = bumpOf(sX, vec3(0, 0, 1), vec3(0, 1, 0)).mul(wX).add(bY.mul(wY)).add(bumpOf(sZ, vec3(1, 0, 0), vec3(0, 1, 0)).mul(wZ));
+  } else {
+    const useX = an.x.greaterThan(an.y).and(an.x.greaterThan(an.z));
+    const useY = an.y.greaterThanEqual(an.z);
+    const uv = select(planar.greaterThan(0.5), uvR, select(useX, uvX, select(useY, uvY, uvZ)));
+    const s1 = tex(uv);
+    ratio = s1.z.mul(2);
+    height = s1.w;
+    bump = float(0).mul(vec3(1));
+  }
+  // keep the bump in the tangent plane
+  bump = bump.sub(nG.mul(bump.dot(nG)));
+  return { has, ratio: ratio.toVar(), height: height.toVar(), bump: bump.toVar() };
+}
+
 function structureMaterial(): MeshStandardNodeMaterial {
   const m = new MeshStandardNodeMaterial({ roughness: 0.8, metalness: 0 });
   const weatherOn = WEATHERING_ON && structureTier.full;
@@ -510,6 +604,11 @@ function structureMaterial(): MeshStandardNodeMaterial {
   const built = float(1).sub(isFoliage).sub(isRock);
   const nG = normalGeometry;
   const albedo = sRGBTransferEOTF(col.rgb);
+  // S6+ structure detail: the part's CC0 texture layer (none → the procedural S4 surfaces, unchanged)
+  const T = structureDetail.texture;
+  const planarCls = isRoof.add(isFibre).mul(step(abs(nG.y), 0.97));
+  const tx = T ? structureTexture(T, positionLocal, nG, planarCls, structureTier.full) : null;
+  const has = tx ? tx.has : float(0);
   // landmark-local km (the meshes sit at the landmark origin): small arguments, so the fine octave never
   // bands on float32 world coordinates of several hundred km
   const p = positionLocal;
@@ -533,7 +632,7 @@ function structureMaterial(): MeshStandardNodeMaterial {
   const block = floor(along.div(0.055).add(course.mul(0.5)));
   const jit = hash(course.mul(97).add(block.mul(7)).add(500000)).sub(0.5);
   const cw = float(1).sub(smoothstep(0.3, 0.8, fwidth(cy))).mul(float(1).sub(abs(nG.y)));
-  const coursing = jit.mul(cw).mul(isStone).mul(0.6);
+  const coursing = jit.mul(cw).mul(isStone).mul(0.6).mul(float(1).sub(has));
   // foliage: leaf clumps — the two coarse octaves, stronger
   const leaf = n1.mul(w1.mul(0.7)).add(n2.mul(w2.mul(0.45)));
   // rock: the stone noise without masonry coursing, banded on its sheer faces by the terrain's own strata
@@ -564,7 +663,7 @@ function structureMaterial(): MeshStandardNodeMaterial {
   const pattern = mix(n.mul(float(1).sub(isSmooth.mul(0.75))).add(coursing).add(rockBands), leaf, isFoliage).toVar();
   // S4 W4-S1: xyz = the weathering multiplier (rgb) of built surfaces, w = the weathering amount
   const weather = weatherOn
-    ? weathering(p, nG, n1.mul(w1), n2.mul(w2), col.a, surf.g, surf.r, albedo, contact, { isStone, isWood, isFibre, isRoof, built }).toVar()
+    ? weathering(p, nG, n1.mul(w1), n2.mul(w2), col.a, surf.g, surf.r, albedo, contact, { isStone, isWood, isFibre, isRoof, built, tx: has }).toVar()
     : vec4(1, 1, 1, 0);
   // leaf masses: sun-bleached tops, shaded undersides (like the canopy shader's sub-crown shading)
   const leafTone = mix(float(1), mix(float(0.78), float(1.12), smoothstep(-0.6, 0.9, nG.y)), isFoliage);
@@ -583,8 +682,13 @@ function structureMaterial(): MeshStandardNodeMaterial {
     const r0 = weather.xyz.mul(damp).mul(mix(float(1), contact, contactW).div(contactS3));
     rel = r0.mul(max(float(1), float(W.floor).div(max(lum(r0), 1e-3))));
   }
+  // the texture's luminance detail and its mortar / gap darkening (height), a per-part tone (variation byte)
+  const texTone = tx
+    ? mix(float(1), tx.ratio.mul(mix(float(0.72), float(1), smoothstep(0.05, 0.55, tx.height))).mul(float(0.94).add(hash(attribute('mat', 'vec4').b.mul(255).add(4100000)).mul(0.12))), has)
+    : float(1);
   const baseColor = albedo
-    .mul(float(1).add(pattern.mul(surf.b)))
+    .mul(texTone)
+    .mul(float(1).add(pattern.mul(surf.b).mul(float(1).sub(has.mul(0.5)))))
     .mul(leafTone)
     .mul(contactS3)
     .mul(rel)
@@ -596,10 +700,12 @@ function structureMaterial(): MeshStandardNodeMaterial {
   // the weathering AMOUNT (never by how far the albedo multiplier moves, which on near-black paints is
   // ≈ dust / albedo); glossy paints (obsidian) keep their gloss.
   const weatherRough = weatherOn ? weather.w.mul(0.35).mul(smoothstep(0.2, 0.45, surf.r)) : float(0);
-  const rough = clamp(surf.r.add(pattern.mul(0.08)).add(weatherRough), 0.04, 1);
+  const rough = clamp(surf.r.add(pattern.mul(0.08)).add(weatherRough).add(tx ? float(1).sub(tx.height).mul(0.12).mul(has) : float(0)), 0.04, 1);
   const metal = weatherOn ? surf.g.mul(float(1).sub(weatherRough.mul(2))) : surf.g;
   m.roughnessNode = rough;
   m.metalnessNode = metal;
+  // the texture's relief on the shading normal (review / final: the tri-planar bump; preview: none)
+  if (tx && structureTier.full) m.normalNode = transformNormalToView(normalize(nG.add(tx.bump.mul(0.55).mul(has))));
   // specular ambient: the scene has no environment map, so metals (iron, gold, metal) and glossy dark
   // stone reflected nothing and went black in shade. Approximate image-based specular with the
   // hemisphere light's own sky / ground radiance along the reflection vector, Fresnel-weighted

@@ -50,16 +50,22 @@ for (const [name, manifest] of Object.entries(SETS)) {
 
 // derived runtime textures: regenerated after a sync (the prep is deterministic), verified by --check
 if ((!args.opts.only || args.opts.only === 'textures') && !args.opts.match) {
-  const { prepTerrainDetail, checkTerrainDetail } = await import('../textures/prep.mjs');
+  const { prepTerrainDetail, checkTerrainDetail, prepStructureDetail, checkStructureDetail } = await import('../textures/prep.mjs');
   if (args.flags.has('check')) {
     if (!existsSync(join(ROOT, 'public', 'textures', 'terrain', 'detail.json'))) {
       console.log('\n   PROBLEM: public/textures/terrain is not derived yet — run `node tools/textures/prep.mjs`');
       problems++;
     } else problems += checkTerrainDetail();
+    if (!existsSync(join(ROOT, 'public', 'textures', 'structures', 'detail.json'))) {
+      console.log('\n   PROBLEM: public/textures/structures is not derived yet — run `node tools/textures/prep.mjs --only structures`');
+      problems++;
+    } else problems += checkStructureDetail();
   } else if (textureProblems === 0) {
     console.log('\n== terrain detail layers (tools/textures/prep.mjs)');
     try {
       await prepTerrainDetail();
+      console.log('\n== landmark structure layers (tools/textures/prep.mjs)');
+      await prepStructureDetail();
     } catch (e) {
       console.log(`   PROBLEM: ${e.message ?? e}`);
       problems++;

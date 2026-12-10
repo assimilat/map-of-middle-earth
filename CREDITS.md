@@ -35,6 +35,13 @@ files are saved without the upstream `[wght]` brackets in the filename; content 
   map's x/y and the displacement map as height. Layers (see `detail.json`): meadow ← `aerial_grass_rock`,
   dry ← `withered_grass`, rock ← `aerial_rocks_02`, snow ← `snow_field_aerial`, scree ←
   `river_small_rocks`, ash ← `burned_ground_01`.
+- **Generated locally (derived, gitignored; served from `public/` by a local build)**: `public/textures/structures/` — the
+  landmark structure layers (`detail-256.bin`, `detail-512.bin`, `detail.json`), generated from eight 1k
+  sources by `node tools/textures/prep.mjs --only structures` (run automatically after the fetch). Same
+  modifications and packing as the terrain set (a wider high-pass that keeps block / slate / board scale).
+  Layers: ashlar ← `sandstone_blocks_05`, rubble ← `stone_wall`, basalt ← `volcanic_rock_tiles`, plaster ←
+  `clay_plaster`, timber ← `weathered_plank_siding`, thatch ← `reed_roof_04`, tiles ← `clay_roof_tiles_02`,
+  slate ← `roof_slates_02` (1k JPG `diffuse`, `nor_gl`, `disp` maps).
 
 | Asset | Maps | Intended use |
 |---|---|---|
@@ -44,6 +51,14 @@ files are saved without the upstream `[wght]` brackets in the filename; content 
 | [river_small_rocks](https://polyhaven.com/a/river_small_rocks) | diffuse, nor_gl, rough, ao, disp | River gravel — riverbeds, scree, fords |
 | [snow_field_aerial](https://polyhaven.com/a/snow_field_aerial) | diffuse, nor_gl, rough, ao, disp | Snow field — Caradhras / high peaks |
 | [withered_grass](https://polyhaven.com/a/withered_grass) | diffuse, nor_gl, rough, ao, disp | Dry golden grass — Rohan plains / Pelennor |
+| [sandstone_blocks_05](https://polyhaven.com/a/sandstone_blocks_05) (Rob Tuytel) | diffuse, nor_gl, disp (1k) | Ashlar — dressed stone courses of landmark walls and towers |
+| [stone_wall](https://polyhaven.com/a/stone_wall) (Dario Barresi, Charlotte Baglioni) | diffuse, nor_gl, disp (1k) | Rubble — dry-stone and rubble walls, hobbit-hole fronts, ruins |
+| [volcanic_rock_tiles](https://polyhaven.com/a/volcanic_rock_tiles) (Charlotte Baglioni) | diffuse, nor_gl, disp (1k) | Dark basalt masonry — Mordor, Dol Guldur, Isengard |
+| [clay_plaster](https://polyhaven.com/a/clay_plaster) (Amal Kumar) | diffuse, nor_gl, disp (1k) | Plaster walls — Shire cottages, Bree, Lake-town |
+| [weathered_plank_siding](https://polyhaven.com/a/weathered_plank_siding) (Dimitrios Savva) | diffuse, nor_gl, disp (1k) | Timber — boarding, doors, galleries |
+| [reed_roof_04](https://polyhaven.com/a/reed_roof_04) (Rob Tuytel) | diffuse, nor_gl, disp (1k) | Thatch roofs |
+| [clay_roof_tiles_02](https://polyhaven.com/a/clay_roof_tiles_02) (Amal Kumar) | diffuse, nor_gl, disp (1k) | Clay roof tiles |
+| [roof_slates_02](https://polyhaven.com/a/roof_slates_02) (Rob Tuytel) | diffuse, nor_gl, disp (1k) | Slate roofs and spires |
 
 ## Models
 

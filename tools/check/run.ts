@@ -89,22 +89,25 @@ function walk(dir: string): string[] {
     return statSync(p).isDirectory() ? walk(p) : [p];
   });
 }
-// derived textures (tools/textures/prep.mjs): covered through their sources, listed in detail.json
-const DERIVED = 'textures/terrain/';
-const derivedDir = join(ROOT, 'public', DERIVED);
+// derived textures (tools/textures/prep.mjs): covered through their sources, listed in detail.json —
+// the terrain ground detail and the landmark structure layers
+const DERIVED_SETS = ['textures/terrain/', 'textures/structures/'];
 const derivedCovered = new Set<string>();
-if (existsSync(join(derivedDir, 'detail.json'))) {
+for (const DERIVED of DERIVED_SETS) {
+  const derivedDir = join(ROOT, 'public', DERIVED);
+  if (!existsSync(join(derivedDir, 'detail.json'))) continue;
   const man = JSON.parse(readFileSync(join(derivedDir, 'detail.json'), 'utf8')) as { layers: { id: string; source: string }[]; files: Record<string, unknown> };
-  for (const l of man.layers) if (!credits.includes(l.source.toLowerCase())) errors.push(`assets: derived terrain layer '${l.id}' comes from '${l.source}', which CREDITS.md does not credit`);
+  for (const l of man.layers) if (!credits.includes(l.source.toLowerCase())) errors.push(`assets: derived layer '${l.id}' (${DERIVED}) comes from '${l.source}', which CREDITS.md does not credit`);
   for (const f of [...Object.keys(man.files), 'detail.json']) derivedCovered.add(DERIVED + f);
-  if (!credits.includes('public/textures/terrain')) errors.push('assets: CREDITS.md does not describe the derived public/textures/terrain set');
+  if (!credits.includes(`public/${DERIVED.replace(/\/$/, '')}`)) errors.push(`assets: CREDITS.md does not describe the derived public/${DERIVED} set`);
 }
 let rawTextureSets = 0;
 for (const file of walk(join(ROOT, 'public'))) {
   const rel = relative(join(ROOT, 'public'), file).replace(/\\/g, '/');
   if (rel.endsWith('_manifest.json')) continue;
-  if (rel.startsWith(DERIVED)) {
-    if (!derivedCovered.has(rel)) errors.push(`assets: public/${rel} is not listed in public/${DERIVED}detail.json (stale derived file? re-run tools/textures/prep.mjs)`);
+  const derived = DERIVED_SETS.find((d) => rel.startsWith(d));
+  if (derived) {
+    if (!derivedCovered.has(rel)) errors.push(`assets: public/${rel} is not listed in public/${derived}detail.json (stale derived file? re-run tools/textures/prep.mjs)`);
     continue;
   }
   // raw texture sources belong in data/textures-src (they would be copied into every build)
@@ -113,7 +116,7 @@ for (const file of walk(join(ROOT, 'public'))) {
   const key = rel.split('/')[1]?.toLowerCase() ?? rel.toLowerCase();
   if (!credits.includes(key)) errors.push(`assets: public/${rel} not covered by CREDITS.md (looked for '${key}' from ${top})`);
 }
-if (rawTextureSets) warnings.push(`assets: ${rawTextureSets} raw texture source file(s) under public/textures/ — move them to data/textures-src/ (they ship with every build); the runtime uses public/textures/terrain only`);
+if (rawTextureSets) warnings.push(`assets: ${rawTextureSets} raw texture source file(s) under public/textures/ — move them to data/textures-src/ (they ship with every build); the runtime uses the derived public/textures/terrain and public/textures/structures only`);
 
 // ------------------------------------------------------------------ baked world
 const baked = bakedDir();

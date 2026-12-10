@@ -22,7 +22,7 @@ import type { ModelDecl } from './types.ts';
 const CONTACT_H_MAX = 1.5;
 export const MODEL_LODS = 3;
 
-type Packed = { pos: number[]; nor: number[]; col: number[]; surf: number[]; ch: number[]; am: number[]; idx: number[] };
+type Packed = { pos: number[]; nor: number[]; col: number[]; surf: number[]; mat: number[]; ch: number[]; am: number[]; idx: number[] };
 type Instance = NonNullable<ModelDecl['instances']>[number];
 
 /** Instance transform in the landmark's local frame (km). */
@@ -73,6 +73,7 @@ function pack(p: Packed): BufferGeometry {
   geo.setAttribute('normal', new BufferAttribute(new Float32Array(p.nor), 3));
   geo.setAttribute('color', new BufferAttribute(new Uint8Array(p.col), 4, true));
   geo.setAttribute('surf', new BufferAttribute(new Uint8Array(p.surf), 4, true));
+  geo.setAttribute('mat', new BufferAttribute(new Uint8Array(p.mat), 4, true));
   geo.setAttribute('_contactH', new BufferAttribute(new Float32Array(p.ch), 1));
   geo.setAttribute('_aoMin', new BufferAttribute(new Float32Array(p.am), 1));
   geo.setIndex(new BufferAttribute(new Uint32Array(p.idx), 1));
@@ -123,7 +124,7 @@ export async function loadModel(decl: ModelDecl): Promise<LodGeometry[]> {
       const index = g.getIndex();
       const nv = P.count;
       const tris = index ? Array.from(index.array as ArrayLike<number>) : Array.from({ length: nv }, (_, i) => i);
-      const pk = levels[L].get(key) ?? { pos: [], nor: [], col: [], surf: [], ch: [], am: [], idx: [] };
+      const pk = levels[L].get(key) ?? { pos: [], nor: [], col: [], surf: [], mat: [], ch: [], am: [], idx: [] };
       levels[L].set(key, pk);
       const v = new Vector3();
       const nm = new Matrix3();
@@ -141,6 +142,8 @@ export async function loadModel(decl: ModelDecl): Promise<LodGeometry[]> {
           const [r, gg, b] = C ? linearToSrgbBytes(rgb) : fv.color;
           pk.col.push(r, gg, b, 255);
           pk.surf.push(...fv.surf);
+          // (sculpted hero stone keeps its own carved surface: no masonry texture)
+          pk.mat.push(0, 0, 0, 0);
           pk.ch.push(contactH);
           pk.am.push(aoMin);
         }

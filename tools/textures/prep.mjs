@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Terrain ground-detail layers: derive the runtime texture arrays from the CC0 Poly Haven sources.
 //
-//   node tools/textures/prep.mjs [--src <dir>] [--sizes 512,1024] [--check]
+//   node tools/textures/prep.mjs [--src <dir>] [--sizes 512,1024] [--only terrain|structures] [--check]
 //
 // Sources: data/textures-src/<asset>/{diffuse,nor_gl,disp}.jpg (fetched by `pnpm data:fetch`, gitignored);
 // the legacy location public/textures/<asset>/ is used as a fallback, --src overrides both.
@@ -31,6 +31,25 @@ export const LAYERS = [
   { id: 'ash', source: 'burned_ground_01', contrast: 0.24 },
 ];
 const DEFAULT_SIZES = [512, 1024];
+
+/**
+ * Landmark structure layers (src/materials/structureTextures.ts STRUCTURE_LAYERS — same order), derived
+ * into public/textures/structures/ in the same RGBA8 format. Their high-pass keeps structure up to most of
+ * the tile (a block's or a slate's own value is the point here, unlike the terrain's grain), and `tile`
+ * is the tile's size in landmark km (the shader's scale; the miniature's design scale ≈ 25× life).
+ */
+export const STRUCTURE_LAYERS = [
+  { id: 'ashlar', source: 'sandstone_blocks_05', contrast: 0.32, highpass: 0.7 },
+  { id: 'rubble', source: 'stone_wall', contrast: 0.34, highpass: 0.7 },
+  { id: 'basalt', source: 'volcanic_rock_tiles', contrast: 0.36, highpass: 0.7 },
+  { id: 'plaster', source: 'clay_plaster', contrast: 0.14, highpass: 0.5 },
+  { id: 'timber', source: 'weathered_plank_siding', contrast: 0.3, highpass: 0.7 },
+  { id: 'thatch', source: 'reed_roof_04', contrast: 0.3, highpass: 0.5 },
+  { id: 'tiles', source: 'clay_roof_tiles_02', contrast: 0.3, highpass: 0.7 },
+  { id: 'slate', source: 'roof_slates_02', contrast: 0.28, highpass: 0.7 },
+];
+const STRUCTURE_SIZES = [256, 512];
+const OUT_STRUCT = join(ROOT, 'public', 'textures', 'structures');
 /** the high-pass keeps structure smaller than this fraction of the tile */
 const HIGHPASS = 1 / 10;
 
@@ -41,6 +60,7 @@ function parse(argv) {
     if (a === '--src') o.src = argv[++i];
     else if (a === '--sizes') o.sizes = argv[++i].split(',').map(Number);
     else if (a === '--check') o.check = true;
+    else if (a === '--only') o.only = argv[++i];
     else throw new Error(`unknown argument ${a}`);
   }
   return o;
@@ -106,7 +126,7 @@ async function layerData(sharp, L, size, src) {
     Y[i] = 0.2126 * lin(dif.data[o]) + 0.7152 * lin(dif.data[o + 1]) + 0.0722 * lin(dif.data[o + 2]);
   }
   const low = Y.slice();
-  wrapBlur(low, size, Math.max(1, Math.round(size * HIGHPASS * 0.5)));
+  wrapBlur(low, size, Math.max(1, Math.round(size * (L.highpass ?? HIGHPASS) * 0.5)));
   const logr = new Float32Array(n2);
   let mean = 0;
   for (let i = 0; i < n2; i++) {
@@ -166,8 +186,41 @@ export async function prepTerrainDetail({ src = null, sizes = DEFAULT_SIZES, log
   return manifest;
 }
 
+/** The landmark structure layers → public/textures/structures/ (detail-<size>.bin + detail.json). */
+export async function prepStructureDetail({ src = null, sizes = STRUCTURE_SIZES, log = console.log } = {}) {
+  const { default: sharp } = await import('sharp');
+  sharp.cache(false);
+  sharp.concurrency(1);
+  mkdirSync(OUT_STRUCT, { recursive: true });
+  const manifest = { version: 1, generator: 'tools/textures/prep.mjs', channels: 'R,G normal xy (0.5 flat) · B luminance detail ratio/2 · A height', layers: STRUCTURE_LAYERS.map((l) => ({ id: l.id, source: l.source })), sizes, files: {} };
+  for (const size of sizes) {
+    const parts = [];
+    for (const L of STRUCTURE_LAYERS) {
+      const r = await layerData(sharp, L, size, src);
+      parts.push(r.data);
+      log(`  ${size}: ${L.id} ← ${L.source} (log std ${r.stats.logStd}, gain ${r.stats.gain})`);
+    }
+    const buf = Buffer.concat(parts);
+    const file = `detail-${size}.bin`;
+    writeFileSync(join(OUT_STRUCT, file), buf);
+    manifest.files[file] = { bytes: buf.length, sha256: sha256(buf) };
+  }
+  writeFileSync(join(OUT_STRUCT, 'detail.json'), JSON.stringify(manifest, null, 2) + '\n');
+  log(`structure detail: ${sizes.map((s) => `detail-${s}.bin`).join(', ')} → public/textures/structures`);
+  return manifest;
+}
+
+/** Verify the derived structure files against their detail.json; returns the number of problems. */
+export function checkStructureDetail() {
+  return checkDir(OUT_STRUCT, 'structure detail');
+}
+
 /** Verify the derived files against detail.json; returns the number of problems. */
 export function checkTerrainDetail() {
+  return checkDir(OUT, 'terrain detail');
+}
+
+function checkDir(OUT, what) {
   const man = JSON.parse(readFileSync(join(OUT, 'detail.json'), 'utf8'));
   let bad = 0;
   for (const [file, f] of Object.entries(man.files)) {
@@ -183,15 +236,16 @@ export function checkTerrainDetail() {
       bad++;
     }
   }
-  console.log(bad ? `${bad} problem(s)` : 'terrain detail OK');
+  console.log(bad ? `${bad} problem(s)` : `${what} OK`);
   return bad;
 }
 
 // run only when executed directly (fetch-data.mjs imports prepTerrainDetail)
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const o = parse(process.argv.slice(2));
-  if (o.check) process.exit(checkTerrainDetail() ? 1 : 0);
-  prepTerrainDetail(o).catch((e) => {
+  if (o.check) process.exit(checkTerrainDetail() + (existsSync(join(OUT_STRUCT, 'detail.json')) ? checkStructureDetail() : 0) ? 1 : 0);
+  (o.only === 'structures' ? prepStructureDetail(o.sizes === DEFAULT_SIZES ? {} : o) : o.only === 'terrain' ? prepTerrainDetail(o) : prepTerrainDetail(o).then(() => prepStructureDetail({ src: o.src })))
+    .catch((e) => {
     console.error(e.message ?? e);
     process.exit(1);
   });

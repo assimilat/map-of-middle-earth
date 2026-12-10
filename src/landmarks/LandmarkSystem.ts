@@ -1,6 +1,7 @@
 import { Group, Mesh } from 'three/webgpu';
 import type { FrameContext, InitContext, System } from '../core/types.ts';
 import { materialFor, structureTier } from '../materials/families.ts';
+import { loadStructureDetail } from '../materials/structureTextures.ts';
 import type { World } from '../world/World.ts';
 import type { BuiltLandmark } from './records.ts';
 
@@ -39,10 +40,12 @@ export class LandmarkSystem implements System {
     readonly built: BuiltLandmark[],
   ) {}
 
-  init(ctx: InitContext): void {
+  async init(ctx: InitContext): Promise<void> {
     this.root.name = 'landmarks';
-    // before the first materialFor(): the singleton structure material is built for this tier
+    // before the first materialFor(): the singleton structure material is built for this tier, with the
+    // tier's CC0 structure texture layers (S6+ structure detail)
     structureTier.full = ctx.quality.id !== 'preview';
+    await loadStructureDetail(ctx.quality);
     for (const b of this.built) {
       const g = new Group();
       g.name = `landmark:${b.id}`;
