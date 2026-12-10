@@ -83,6 +83,13 @@ A few factual coordinates are committed as authored data: `data/world/places.jso
 positions read from ME-GIS points, label anchors, vectors and DEM peaks) and `data/qa/ct1980-points.json`
 (control points pairing Christopher Tolkien's 1980 map with ME-GIS km, used only by the overlay QA tool).
 
+The `full` frame preset reads two more things from the same sources, both kept local like every baked
+product: the whole DEM extent beyond the V1 window (`data/baked-full/`), and the ME-GIS **canon** point
+layers (Cities, Towns, Hamlets, Citadels, Towers_and_Keeps, Beacons, and the canon labels of
+`Combined_Placenames`; only rows with an empty `ORIGIN`, never the ICE / MERP rows) together with the
+road and river crossings, baked into `markers.json` for the generated canon markers. The full preset's
+named landmarks add their canonical positions to `places.json` under the same rule as above.
+
 ## Project renders
 
 The images in `docs/images/` (README gallery, social preview) are renders made by this project's own

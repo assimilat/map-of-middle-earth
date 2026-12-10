@@ -23,13 +23,34 @@ Engine: Timeline.evaluate(t) → SceneState → systems.evaluate(frame) → HDR 
 
 ## Coordinates & units
 - **ME-GIS km** `[x east, y north]`: all authored data (`places.json`, `regions.geojson`, `route.json`).
-- **World**: 1 unit = 1 km, origin at frame centre (ME-GIS 900, 920 km), X east, **−Z north**, Y up.
-  `WorldSpec.kmToWorld / worldToKm / worldToUv`.
+- **World**: 1 unit = 1 km, origin at `world.json frames.originKm` (ME-GIS 900, 920 km: the V1 frame's
+  centre, shared by every frame preset), X east, **−Z north**, Y up. `WorldSpec.kmToWorld / worldToKm / worldToUv`.
 - **Map uv**: u west→east, v north→south; texture row 0 = north (all baked rasters, `DataTexture` flipY=false).
 - **Heights** are world units after exaggeration (`world.json → vertical`): three-band relief (massifs ×12
   with γ 0.8; meso relief ×`detailRatio`; micro relief ×`microRatio` — the "de-spike"), pulled toward the
   unsplit exaggeration inside river-valley bands (`valleyBandKm`); sea level = 0, synthesized + DEM-shelf
   bathymetry below (`seaArtefacts` removes known DEM ridges).
+
+## Frame presets & content layers (world.json `frames`, src/world/framePreset.ts)
+- `frames` holds named presets: `frame` (ME-GIS km rect), `heightfield` (size, 0.4 km/px, look-mask
+  downsample), `bakedDir`, `content` (layers built) and optional `demAnchor`. `default` is `v1` (the locked
+  V1 world, `data/baked`); `full` covers all land in the sources (x 0–1996, y 4–2000 km, trimmed off the
+  DEM's spurious south / east border; `data/baked-full`). Select with `MOME_FRAME=<preset>` for the bake
+  (tools/bake/config.py), Node tools (framePreset.ts reads the env) and Vite (`__MOME_FRAME__` define; the
+  dev server serves the preset's `bakedDir` unless `MOME_WORLD_DIR` is set).
+- **Invariance rule:** a preset must render the V1 window as V1 does. Every preset shares `originKm`
+  (world-space noise, hashes and stamps stay put), `demAnchor: 'v1'` pastes the V1 window's DEM resample
+  as the V1 bake makes it, and frame-derived sizes are derived at the V1 texel pitch (`texelsAlong`: haze
+  6.25 km, vegetation shell 3.125 km; CDLOD root size `cdlodRootSize(width, depth)` tiles the frame
+  exactly). The v1 bake digests and file hashes are unchanged by the preset machinery.
+- **Content layers:** places (`places.json`), landmarks (`LandmarkDefinition.content`), regions
+  (`regions.geojson` feature `properties.content`) and shot-list entries carry an optional `content`
+  (absent = `v1`); `contentEnabled(tag)` keeps only the preset's layers. Additions beyond V1 are `v2`.
+- **Canon markers** (`v2`): the bake writes `markers.json` (tools/bake/bake/markers.py: ME-GIS canon point
+  layers, `ORIGIN = ''` only — the ICE/MERP rows are never read; road × river crossings) for presets with
+  `v2`; `World.markers` holds it and `markerLandmarks(world)` (src/landmarks/markers.ts) generates small
+  kit landmarks with synthetic `marker` places, skipping any on a named landmark. They are LOD0-only and
+  carry an inline `budget`; boot.ts and the Node loaders (`loadWorld`) append them to the registry list.
 
 ## Core contracts (src/core)
 - `SceneState` — complete description of a frame: `t`, `tFx` (effect clock), `tod`, `dayOfYear`, `camera`,
@@ -370,7 +391,9 @@ shadow fit, no texel snap, radial far fade).
 ## Landmarks (src/landmarks)
 `defineLandmark({ id, placeId, tier, headingDeg, scale, anchor, stamps[], proxy(kit), model, lodPx,
 lights[], trees[], forests[], treeCaps[], emitters[], waterFeatures[], vegetationExclusion, contrast, lookOverride,
-annotation, bookmarks[], cameraConstraints, audioHooks })` (types.ts). S4 contracts (records.ts / world.ts):
+annotation, bookmarks[], cameraConstraints, audioHooks, content, budget })` (types.ts). `content` = the
+content layer (see Frame presets); `budget` = an inline budget for generated landmarks only (canon
+markers), which have no shot-list entry. S4 contracts (records.ts / world.ts):
 lights (decl, kit, record) carry optional `LightExtras {event, spillKm, sprite}` (event channel; spill reach;
 `sprite: false` = spill-only source); emitters `{preset: smoke | ash | embers | steam | mist | sparks | beam, at,
 to?, rate, scale, color?, event?}` → world `EmitterRecord`s (`landmarkEmitters`), waterfalls / floods → world
@@ -425,6 +448,11 @@ realize their declarations.
 - Heavy-job lock: one machine-wide lock (`%LOCALAPPDATA%\map-of-middle-earth\gpu.lock`, heartbeat) taken by
   captures, `pnpm bake` and `pnpm build` (`tools/heavy.ts`) after a free-RAM guard (`tools/capture/host.ts`);
   orphaned capture Chrome of the checkout is swept while the lock is held.
+- **Linux hosts:** the lock lives under `/tmp/map-of-middle-earth/`; the RAM guard reads `/proc/meminfo`
+  MemAvailable. WebGPU needs a Chromium with a Vulkan adapter (the capture browser adds
+  `--enable-features=Vulkan --use-angle=vulkan` on Linux); headless ozone falls back to SwiftShader, so run it
+  headed on a virtual display: `MOME_CHROME=/usr/bin/chromium MOME_CHROME_HEADED=1 xvfb-run -a pnpm qa …`.
+  `MOME_CHROME_ARGS` appends extra switches.
 - `pnpm perf [--gate]` — preview-tier boot/compile/frame-latency probe vs `data/qa/perf-baseline.json`.
   It waits for a quiet host before the boot and each view (background CPU ≤ `--quiet` %, at most
   `--quiet-wait` s) and records `noise` per measurement (NOISY ones are flagged). The iGPU shares the package
@@ -554,7 +582,8 @@ heavy-job lock (`tools/heavy.ts music --min-free-mb 1500`), so it never overlaps
 - **Bookmark + shot-list gates** (tools/check/bookmarks.ts) — `data/tour/shotlist.json` coverage and film
   length (180–240 s); per landmark `<id>-close` within ±35 % of heroKm with subject ≥ 25 % of frame height,
   ≥ 60 % visible, top-of-frame void ≤ 1 %, void ≤ 3 %, sky ≤ 45 %, clear line of sight; `<id>-wide` when
-  contextKm is set (extent ≥ places.json wideShotPxTarget). Both gate files are ERRORS for landmarks at
+  contextKm is set (extent ≥ places.json wideShotPxTarget). Shot-list entries of a content layer the preset does
+  not build are skipped; generated landmarks (inline `budget`) need no entry. Both gate files are ERRORS for landmarks at
   shot-list `"status": "s3"` (or declaring `lodPx`), warnings otherwise.
 - **Film gates** (tools/check/film.ts, part of `pnpm check`; `node --import tsx tools/check/film.ts [--table]
   [--cues file] [--sync-shotlist]`) — structural errors (schema, beats alternate, refs resolve, legs chain,
