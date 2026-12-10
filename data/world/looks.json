@@ -99,6 +99,36 @@
       "ground": {"ecotone": 0.6, "grass": "#8b886a", "dry": "#a19a82", "soil": "#7e7261", "rock": "#857d6e", "dryness": 0.72, "pattern": 0.5},
       "grade": {"tint": "#fff2dc", "saturation": 0.95, "contrast": 1},
       "atmo": {"tint": [1.08, 1.0, 0.9], "density": 1.3, "sky": [1.03, 1.0, 0.96]}
+    },
+    "forodwaith": {
+      "ground": {"ecotone": 0.7, "grass": "#7a7862", "dry": "#a5a08e", "soil": "#6a655b", "rock": "#6c6f72", "dryness": 0.62, "pattern": 0.7, "snowline": -20, "rockiness": 0.35, "spots": [{"atKm": [900, 1850], "radiusKm": 260, "grass": "#9fa197", "dry": "#c3c4bc", "dryness": 0.55}, {"atKm": [1750, 1850], "radiusKm": 200, "grass": "#9a9b90", "dry": "#bfbfb6"}]},
+      "grade": {"tint": "#eef3fa", "saturation": 0.8, "contrast": 1.02},
+      "atmo": {"tint": [0.92, 0.98, 1.08], "density": 0.75, "sky": [0.95, 1.0, 1.07]}
+    },
+    "forochel": {
+      "ground": {"ecotone": 0.6, "grass": "#b9c0c2", "dry": "#d6dad9", "soil": "#85847e", "rock": "#6a6f75", "dryness": 0.55, "pattern": 0.75, "snowline": -20, "rockiness": 0.4},
+      "grade": {"tint": "#edf3fc", "saturation": 0.74, "contrast": 1.03},
+      "atmo": {"tint": [0.9, 0.97, 1.1], "density": 0.7, "sky": [0.94, 1.0, 1.08]}
+    },
+    "northeast": {
+      "ground": {"ecotone": 0.8, "grass": "#4f6047", "dry": "#7c7b5d", "soil": "#574f43", "rock": "#63676b", "dryness": 0.38, "pattern": 0.6, "snowline": -14},
+      "grade": {"tint": "#f2f5f8", "saturation": 0.88, "contrast": 1.01},
+      "atmo": {"tint": [0.95, 1.0, 1.05], "density": 0.85, "sky": [0.97, 1.0, 1.04]}
+    },
+    "far-harad": {
+      "ground": {"ecotone": 0.8, "grass": "#b09a70", "dry": "#d2b886", "soil": "#a5875f", "rock": "#9c7f60", "dryness": 0.93, "pattern": 0.72, "snowline": 12, "rockiness": 0.2},
+      "grade": {"tint": "#fff0d8", "saturation": 0.96, "contrast": 1.02},
+      "atmo": {"tint": [1.12, 1.02, 0.86], "density": 1.45, "sky": [1.05, 1.0, 0.93]}
+    },
+    "umbar": {
+      "ground": {"ecotone": 0.4, "grass": "#7b7c52", "dry": "#b2a078", "soil": "#8a7156", "rock": "#9a8a74", "dryness": 0.7, "pattern": 0.55, "snowline": 10},
+      "grade": {"tint": "#fff3e0", "saturation": 0.98, "contrast": 1.01},
+      "atmo": {"tint": [1.06, 1.01, 0.92], "density": 1.15, "sky": [1.02, 1.0, 0.96]}
+    },
+    "khand": {
+      "ground": {"ecotone": 0.7, "grass": "#8a7d57", "dry": "#a88962", "soil": "#8c5d43", "rock": "#876957", "dryness": 0.8, "pattern": 0.62, "snowline": 6},
+      "grade": {"tint": "#fff0dc", "saturation": 0.95, "contrast": 1.01},
+      "atmo": {"tint": [1.1, 0.99, 0.88], "density": 1.35, "sky": [1.04, 0.99, 0.94]}
     }
   }
 }

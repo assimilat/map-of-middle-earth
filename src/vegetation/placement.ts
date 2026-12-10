@@ -238,6 +238,14 @@ const FERTILE: Record<string, number> = {
   nurn: 0.1,
   rhun: 0.25,
   harad: 0.15,
+  // the full frame's regions (content 'v2'; absent from the V1 bake, so these never apply there): treeless
+  // tundra and ice in the far north, boreal woods in the north-east, dry scrub on Umbar's capes, desert
+  forodwaith: 0,
+  forochel: 0,
+  northeast: 0.55,
+  'far-harad': 0.02,
+  umbar: 0.2,
+  khand: 0.06,
 };
 
 /**
@@ -245,7 +253,7 @@ const FERTILE: Record<string, number> = {
  * Morgai), Dagorlad and the Morannon, the Dead Marshes; sparse in the Brown Lands, the Emyn Muil,
  * Nurn and Harad. From the look-region weights plus declared place radii (km, full → none).
  */
-const BARREN_REGION: Record<string, number> = { mordor: 1, dagorlad: 1, 'brown-lands': 0.85, nurn: 0.8, harad: 0.55 };
+const BARREN_REGION: Record<string, number> = { mordor: 1, dagorlad: 1, 'brown-lands': 0.85, nurn: 0.8, harad: 0.55, forodwaith: 1, forochel: 1, 'far-harad': 0.95, khand: 0.7 };
 const BARREN_PLACE: { id: string; full: number; none: number; b: number }[] = [
   // keep North Ithilien (Henneth Annûn is ~60 km from the Gate): the Dagorlad / Mordor region weights
   // already clear the plain and the Ephel Dúath; this only strips the Morannon approach
