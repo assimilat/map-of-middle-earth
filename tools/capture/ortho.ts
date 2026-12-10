@@ -31,6 +31,7 @@ import { browserVersion, collectGarbage } from './browser.ts';
 import { bootCapturePage, openCaptureSession, withTimeout } from './session.ts';
 import type { CaptureRequest } from '../../src/render/capture.ts';
 import { ORTHO_DEFAULTS } from '../../src/render/ortho.ts';
+import { FRAME, FRAME_PRESET_NAME, ORIGIN_KM } from '../../src/world/framePreset.ts';
 
 interface Args {
   kmPerPx: number;
@@ -100,7 +101,6 @@ function parseArgs(argv: string[]): Args {
 }
 
 interface WorldJson {
-  frame: { xMinKm: number; xMaxKm: number; yMinKm: number; yMaxKm: number };
   vertical: { exaggeration: number };
 }
 
@@ -173,7 +173,7 @@ async function buildLevel(out: string, level: Level, T: number): Promise<void> {
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const world = JSON.parse(readFileSync('data/world/world.json', 'utf8')) as WorldJson;
-  const f = world.frame;
+  const f = FRAME; // the active preset's frame (MOME_FRAME, else the default)
   const frame: [number, number, number, number] = args.frame ?? [f.xMinKm, f.xMaxKm, f.yMinKm, f.yMaxKm];
   const T = args.tile;
   const k = args.kmPerPx;
@@ -181,8 +181,8 @@ async function main(): Promise<void> {
   const top = levels[levels.length - 1];
   const exaggeration = world.vertical.exaggeration;
   const reliefScale = args.vertical === null ? 1 : args.vertical / exaggeration;
-  const cx = (f.xMinKm + f.xMaxKm) / 2;
-  const cy = (f.yMinKm + f.yMaxKm) / 2;
+  // the world origin (shared by every preset; the frame centre only for v1)
+  const [cx, cy] = ORIGIN_KM;
   mkdirSync(join(args.out, String(top.z)), { recursive: true });
   sharp.cache(false);
   sharp.concurrency(1);
@@ -242,7 +242,7 @@ async function main(): Promise<void> {
       if (i.gpu.backend !== 'webgpu' || i.gpu.isFallback) throw new Error('not running on hardware WebGPU');
       const W = T + 2 * args.gutter;
       const reqFor = (c: number, r: number, name: string): CaptureRequest => {
-        // tile centre in ME-GIS km → world (X east, −Z north, origin at the frame centre)
+        // tile centre in ME-GIS km → world (X east, −Z north, origin at ORIGIN_KM)
         const kmX = frame[0] + (c + 0.5) * T * k;
         const kmY = frame[3] - (r + 0.5) * T * k;
         return {
@@ -300,6 +300,7 @@ async function main(): Promise<void> {
       {
         $comment: 'Ortho tile pyramid (tools/capture/ortho.ts). Derived from third-party GIS data: local only, never commit or publish.',
         updatedAt: new Date().toISOString(),
+        preset: FRAME_PRESET_NAME,
         frameKm: { xMin: frame[0], xMax: frame[1], yMin: frame[2], yMax: frame[3] },
         originKm: [frame[0], frame[3]],
         tile: T,
