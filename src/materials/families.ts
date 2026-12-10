@@ -144,6 +144,8 @@ const W = {
   roofJit: 0.2,
   eave: 0.55,
   moss: 0.55,
+  /** lichen / green damp on north-facing (world −Z) stone and timber walls, strongest low on the wall */
+  northMoss: 0.42,
   /** thatch courses (km) and their shadow band; coarser bands (km) that survive at hero distance; per-roof tone */
   thatchRow: 0.022,
   thatchBand: 0.24,
@@ -481,6 +483,14 @@ function weathering(p: TslNode, n: TslNode, n1: TslNode, n2: TslNode, ao: TslNod
   // ---- moss / lichen on roofs and thatch
   const moss = smoothstep(0.05, 0.45, nD.add(n1.mul(0.6)).add(n2.mul(0.25))).mul(W.moss).mul(slope).mul(c.isRoof.add(c.isFibre));
   tint = tint.mul(mix(vec3(1), vec3(0.68, 0.76, 0.5), moss));
+  // ---- lichen / green damp on the shaded north faces of walls (world −Z: the sun never dries them),
+  // patchy, heavier towards the foot of the part; fades with the house-scale octave like the stains
+  const north = smoothstep(0.15, 0.75, normalWorld.z.negate()).mul(wall).mul(c.isStone.add(c.isWood.mul(0.6)));
+  const lichen = smoothstep(0.0, 0.45, nD.add(n1.mul(0.7)).add(n2.mul(0.35)).add(float(1).sub(contact).mul(0.5)))
+    .mul(north)
+    .mul(W.northMoss)
+    .mul(vis(0.03, 0.5, 1.2));
+  tint = tint.mul(mix(vec3(1), vec3(0.74, 0.8, 0.6), lichen));
 
   // ---- wood: boards (horizontal on walls, along z on decks) with dark seams and a tone per board
   // (staggered board ends), greyed timber in patches

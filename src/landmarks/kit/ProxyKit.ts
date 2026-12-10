@@ -180,6 +180,8 @@ export interface CrenelOpts {
   lod?: LodLevel;
   fam?: FamilyId;
   color?: number;
+  /** a coping course a little proud of both faces under the merlons (LOD0; default on for 'box' merlons) */
+  coping?: boolean;
 }
 
 export interface WallPathOpts extends PartOpts {
@@ -1602,6 +1604,31 @@ export class ProxyKit {
         { lod: cr.lod ?? o.lod, color: cr.color ?? o.color, shade: o.shade, tint: o.tint },
         { cap: 1, h: cr.h },
       );
+      if (cr.coping ?? cr.shape !== 'point') {
+        // the coping: one slab per centre-line segment, its top at the merlons' feet, overhanging each face
+        const ch = Math.max(0.002, Math.min(cr.h * 0.22, tt * 0.3));
+        const cw = tt * 1.18 + 0.002;
+        this.addPart(
+          cr.fam ?? fam,
+          () => {
+            const g = new Geo();
+            for (const sg of segs) {
+              if (sg.len < 1e-5) continue;
+              const dx = (sg.b[0] - sg.a[0]) / sg.len;
+              const dz = (sg.b[1] - sg.a[1]) / sg.len;
+              const mx = (sg.a[0] + sg.b[0]) / 2;
+              const mz = (sg.a[1] + sg.b[1]) / 2;
+              const y = Math.min(topAt(sg.a[0], sg.a[1], dx, dz), topAt(sg.b[0], sg.b[1], dx, dz)) - 0.002 - ch * 0.6;
+              const mm = new Matrix4().compose(new Vector3(mx, y, mz), new Quaternion().setFromEuler(new Euler(0, -Math.atan2(dz, dx), 0)), new Vector3(1, 1, 1));
+              g.append(boxGeo(sg.len + cw * 0.15, ch, cw).transform(mm));
+            }
+            return g;
+          },
+          null,
+          { lod: cr.lod ?? o.lod, color: cr.color ?? o.color, shade: (o.shade ?? 1) * 0.97, tint: o.tint },
+          { cap: 0, h: ch },
+        );
+      }
     }
     if (o.towers) {
       const tw = o.towers;
