@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "notes": "Full-frame preset shots (MOME_FRAME=full; set 'full'): the whole-map overviews, the areas beyond the V1 frame and the new slab edges. In the v1 preset these targets lie outside the board.",
+  "shots": [
+    { "id": "full-overview-day", "tod": 11.0, "camera": { "orbit": { "targetKm": [998, 1000], "distanceKm": 3150, "elevationDeg": 52, "azimuthDeg": 180, "fov": 32 } }, "note": "the whole board, the V1 overview camera pulled back to frame the 1996 km square" },
+    { "id": "full-overview-golden", "tod": 18.3, "camera": { "orbit": { "targetKm": [998, 1000], "distanceKm": 3150, "elevationDeg": 52, "azimuthDeg": 180, "fov": 32 } } },
+    { "id": "full-overview-top", "tod": 12.0, "note": "near-orthographic top-down (narrow fov, north up) for geography checks", "camera": { "orbit": { "targetKm": [998, 1002], "distanceKm": 7600, "elevationDeg": 89.5, "azimuthDeg": 180, "fov": 16 } } },
+    { "id": "full-overview-low-west", "tod": 16.5, "camera": { "orbit": { "targetKm": [1000, 1000], "distanceKm": 2900, "elevationDeg": 24, "azimuthDeg": 232, "fov": 36 } } },
+    { "id": "full-forodwaith", "tod": 13.0, "camera": { "orbit": { "targetKm": [820, 1700], "distanceKm": 760, "elevationDeg": 34, "azimuthDeg": 195, "fov": 35 } }, "note": "the northern waste beyond the Grey Mountains" },
+    { "id": "full-forochel", "tod": 12.5, "camera": { "orbit": { "targetKm": [470, 1560], "distanceKm": 480, "elevationDeg": 36, "azimuthDeg": 170, "fov": 35 } }, "note": "the Ice Bay of Forochel and its cape" },
+    { "id": "full-north-isles", "tod": 14.0, "camera": { "orbit": { "targetKm": [150, 1260], "distanceKm": 330, "elevationDeg": 34, "azimuthDeg": 120, "fov": 35 } }, "note": "the western sea margin: the isles off the Blue Mountains (Tol Fuin, Himring)" },
+    { "id": "full-northeast", "tod": 13.5, "camera": { "orbit": { "targetKm": [1760, 1560], "distanceKm": 640, "elevationDeg": 34, "azimuthDeg": 215, "fov": 35 } }, "note": "the cold north-east and its range" },
+    { "id": "full-far-east", "tod": 14.0, "camera": { "orbit": { "targetKm": [1830, 980], "distanceKm": 620, "elevationDeg": 32, "azimuthDeg": 235, "fov": 35 } }, "note": "the east beyond the Sea of Rhun" },
+    { "id": "full-khand", "tod": 15.0, "camera": { "orbit": { "targetKm": [1760, 420], "distanceKm": 560, "elevationDeg": 34, "azimuthDeg": 200, "fov": 35 } }, "note": "Khand, south-east of Mordor" },
+    { "id": "full-harad", "tod": 14.5, "camera": { "orbit": { "targetKm": [1150, 300], "distanceKm": 640, "elevationDeg": 34, "azimuthDeg": 180, "fov": 35 } }, "note": "Harondor and Near Harad south of the Poros and the Harnen" },
+    { "id": "full-umbar", "tod": 15.5, "camera": { "orbit": { "targetKm": [985, 125], "distanceKm": 260, "elevationDeg": 33, "azimuthDeg": 165, "fov": 35 } }, "note": "the haven of Umbar and Far Harad's coast" },
+    { "id": "full-belfalas", "tod": 16.0, "camera": { "orbit": { "targetKm": [900, 455], "distanceKm": 360, "elevationDeg": 33, "azimuthDeg": 195, "fov": 35 } }, "note": "the Bay of Belfalas, Tolfalas and the coast of Dol Amroth" },
+    { "id": "full-edge-south", "tod": 16.0, "camera": { "orbit": { "targetKm": [1400, 4], "distanceKm": 260, "elevationDeg": 14, "azimuthDeg": 180, "fov": 35 } }, "note": "the new south cut face across Far Harad (land to the edge)" },
+    { "id": "full-edge-east", "tod": 10.0, "camera": { "orbit": { "targetKm": [1996, 1200], "distanceKm": 260, "elevationDeg": 14, "azimuthDeg": 90, "fov": 35 } }, "note": "the new east cut face" }
+  ]
+}
