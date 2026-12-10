@@ -36,6 +36,14 @@ on 2026-10-06: https://youtu.be/kRuPq4GjhGc, linked from the README's top poster
   FFmpeg 8.x full build on PATH (or `MOME_FFMPEG` / `MOME_FFPROBE`) and ≈ 5 GB of ProRes chunks + 5 GB master +
   ≈ 0.5 GB mp4 of free disk, plus a temporary concat copy of the chunks while assembling.
 
+## Ortho tiles (2026-12-10, branch feature/ortho-tiles)
+`pnpm ortho` renders the world straight down as a seamless tile pyramid (Architecture → Capture & QA) for a
+"satellite view" base layer in another map app. V1 frame: 104 top tiles at 0.25 km/px, spp 16, final tier,
+`--vertical 6 --haze 0.2`, sun 315°/55°: ≈ 0.2 s per tile on an NVIDIA (Ampere) GPU under Linux; re-rendering after a
+fresh bake reproduced every derived tile byte for byte. Mordor and the Dagorlad read dark from above: that is
+the locked ground palette, not haze or ash (checked with haze 0). Linux capture recipe: Architecture →
+Capture & QA. Tiles are third-party-derived: local only, never committed.
+
 ## Static world locked for V1 (S4.5)
 - **Lock:** `data/qa/lock-v1.json` = pixel sha256 of the 12 `lock-v1` sentinels (overviews day / night, shire,
   mordor, erebor / hobbiton / rivendell / argonath / lake-town close, minas-tirith-night, minas-morgul-beam,

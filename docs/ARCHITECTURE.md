@@ -516,6 +516,25 @@ realize their declarations.
     in once ffprobe confirms the frame count. When both check out the master replaces `video.<ext>` (the same
     stream); `partial/` is emptied. Default mp4 name `journey-<tier>-<height>p.mp4`; relative names land in the
     run folder, absolute paths where they say. A frame-count mismatch exits 1.
+- **Ortho tiles** (`pnpm ortho`, `tools/capture/ortho.ts`; render mode `?ortho=1`, `src/render/ortho.ts`): a
+  deterministic straight-down orthographic tile pyramid of the active frame preset (`MOME_FRAME`), for use as a
+  map base layer. Grid from the frame's NW corner, north up, overlap-free; top level `--km-per-px` (default
+  0.25), each coarser level an exact 2× reduction down to one tile; `<out>/<z>/<c>_<r>.png` RGBA (alpha = inside
+  the frame, from geometry) + `manifest.json` (grid, settings, commit, Chrome / GPU, sha256 per tile); resumable
+  (`--budget` min, exit 75 = call again). Each tile is rendered with a `--gutter` (32 px) and cropped, so screen-
+  space effects never see a tile edge. Ortho mode (boot flag, like `?film=1`: still pages compile the same
+  graphs) = an OrthographicCamera for the render, while every system still gets a PerspectiveCamera posed at
+  a virtual eye height (`eyeKm`, 250) straight above the tile centre: eye distances become vertical
+  (`eyeFor` / `eyeDistance`), so LOD, vegetation and landmark fades are identical in every tile. One fixed sun
+  (`--sun az,el`, default 315°/55°), one neutral grade (the RegionLook seen from far above), no vignette,
+  bloom, halation, grain or lens; clouds, deck / cloud shadows and the pall's ash off unless `--clouds`; haze
+  = the vertical air column × `--haze`; `--vertical` sets the relief (terrain shading-normal slope and shadow
+  heights scale by vertical / exaggeration; geometry stays). The slab, emission sprites and effects sit on a
+  layer the ortho camera does not see. Terrain: one CDLOD level for the tile rect (`selectRect`), no morph.
+  Output is derived from third-party GIS data: local only.
+- Linux captures: Chrome hands WebGPU a hardware adapter only with Dawn on Vulkan and a real X display, so on
+  Linux the capture browser runs headed in a private Xvfb (`tools/capture/browser.ts`; MOME_XVFB=0 or
+  MOME_CHROME_HEADED=1 = the current $DISPLAY) with a recent Chromium (`MOME_CHROME=/usr/bin/chromium`).
 
 ## Music (tools/music — Python / uv, CPU, `pnpm music`)
 The original score as code. `pnpm music --cues <cue sheet> [--label x] [--from s --to s]` runs under the
