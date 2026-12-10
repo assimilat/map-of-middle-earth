@@ -151,6 +151,9 @@ export interface HouseOpts extends PartOpts {
   openings?: false | { count?: number; door?: boolean; color?: number; frame?: number };
   /** chamfer of the vertical wall corners, km (default 4 % of the smaller side; 0 = sharp box corners) */
   chamfer?: number;
+  /** half-timbering on a plaster house (LOD0): corner posts, sill beam, top plate, a mid rail and posts
+   * between the window bays, dark timber a hair proud of the wall; `size` = member width, km */
+  timber?: { color?: number; size?: number };
 }
 
 export type TowerRoof = 'cone' | 'spire' | 'crenel' | 'dome' | 'none';
@@ -993,6 +996,34 @@ export class ProxyKit {
         this.addPart('wood', () => g0.clone(), m, { ...common, color: pane, texture: 'none' }, { cap: 0 });
         this.addPart(walls === 'wood' ? 'wood' : 'stone', () => gF.clone(), m, { ...common, color: frame ?? (walls === 'wood' ? 0x3e3022 : 0xb5ad9c), shade: frame ? 1 : 0.95 }, { cap: 0 });
       }
+    }
+    if (o.timber && h >= 0.02) {
+      const tb = Math.max(0.0025, o.timber.size ?? Math.min(h * 0.07, 0.006));
+      const g = new Geo();
+      const per = op && h >= 0.02 ? (op.count ?? Math.max(1, Math.min(2, Math.round(w / (h * 1.4))))) : 1;
+      // (a member on a wall plane: `side` ±1 on z (long walls, along x) or on x (gable ends, along z))
+      const member = (onZ: boolean, side: number, a0: number, a1: number, y0: number, y1: number) => {
+        const e = (onZ ? d : w) / 2 + 0.0012;
+        const q: [number, number, number][] = onZ
+          ? [[a0, y0, side * e], [a1, y0, side * e], [a1, y1, side * e], [a0, y1, side * e]]
+          : [[side * e, y0, a0], [side * e, y0, a1], [side * e, y1, a1], [side * e, y1, a0]];
+        face(g, q, onZ ? [0, 0, side] : [side, 0, 0]);
+      };
+      for (const side of [1, -1]) {
+        // long walls: sill beam, top plate, mid rail under the windows, posts at the corners and between bays
+        member(true, side, -w / 2, w / 2, 0, tb);
+        member(true, side, -w / 2, w / 2, h - tb, h);
+        member(true, side, -w / 2, w / 2, h * 0.3 - tb / 2, h * 0.3 + tb / 2);
+        for (let i = 0; i <= per; i++) {
+          const x = Math.max(-w / 2, Math.min(w / 2 - tb, -w / 2 + (i * w) / per - tb / 2));
+          member(true, side, x, x + tb, 0, h);
+        }
+        // gable ends: sill, plate, corner posts and a centre post
+        member(false, side, -d / 2, d / 2, 0, tb);
+        member(false, side, -d / 2, d / 2, h - tb, h);
+        member(false, side, -tb / 2, tb / 2, 0, h);
+      }
+      this.addPart('wood', () => g.clone(), m, { ...common, color: o.timber.color ?? 0x3a2c1f, texture: 'none' }, { cap: 0 });
     }
     if (o.windows) {
       const wo = o.windows;

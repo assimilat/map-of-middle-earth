@@ -387,6 +387,8 @@ function buildBree(k: ProxyKit): void {
         lod: i % 5 === 0 ? 2 : i % 5 === 2 ? 1 : 0,
         ...(i % 2 === 1 ? { chimney: true } : {}),
         ...(i % 4 === 0 ? { gableBoards: { color: TIMBER, size: 0.006, horn: 0.008 } } : {}),
+        // half-timbered plaster fronts (Bree's houses of the Big Folk; the stone ones stay plain)
+        ...(!stone && i % 5 !== 0 ? { timber: { color: TIMBER } } : {}),
       });
       // small warm windows on the wall that looks most towards the hero (west-south-west), where it stands free
       if (k.r(11) < 0.55) {
