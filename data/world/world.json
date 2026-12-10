@@ -41,7 +41,8 @@
       },
       "bakedDir": "data/baked-full",
       "content": ["v1", "v2"],
-      "demAnchor": "v1"
+      "demAnchor": "v1",
+      "seaArtefacts": [{"name": "the Gulf of Lune ridge continued west of the V1 frame to the board edge (Arda DEM digitising artefact)", "fromKm": [96, 1072.7], "toKm": [-5, 1120.2], "widthKm": 16, "featherKm": 4, "radiusKm": 7}]
     }
   },
   "vertical": {

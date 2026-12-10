@@ -74,6 +74,8 @@ def load(preset: str | None = None) -> Config:
     # the rest of the bake reads world["frame"] / world["heightfield"]: the resolved preset's
     world["frame"] = p["frame"]
     world["heightfield"] = p["heightfield"]
+    # preset-only DEM artefacts (outside the V1 window) join the global list: v1 digests stay unchanged
+    world["vertical"]["seaArtefacts"] = list(world["vertical"].get("seaArtefacts", [])) + list(p.get("seaArtefacts", []))
     f = world["frame"]
     hf = world["heightfield"]
     W, H, px = hf["width"], hf["height"], hf["kmPerPixel"]
