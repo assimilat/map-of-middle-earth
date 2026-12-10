@@ -3,6 +3,7 @@ import { tsl, type TslNode } from '../materials/tsl.ts';
 import { env } from '../materials/environment.ts';
 import { archOf, bakes } from './archetypes.ts';
 import { Kind } from './placement.ts';
+import { eyeFor } from '../render/ortho.ts';
 import { SHELL_CROWN_KM, SHELL_FAR_PX, SHELL_H, SHELL_NEAR_PX, SHELL_ON, SHELL_W } from './shellConfig.ts';
 
 /**
@@ -254,7 +255,7 @@ export function canopyShell(p: N, footprintKm: N, forest: N): CanopyShellSample 
   // the one canopy fetch (outside any branch; the texture has no mips)
   const uv = vec2(p.x.sub(canopyFrame.x).mul(canopyFrame.z), p.z.sub(canopyFrame.y).mul(canopyFrame.w));
   const tex = texture(canopyTexture, uv).level(0);
-  const dist = length(p.sub(env.cameraPos));
+  const dist = length(p.sub(eyeFor(p)));
   // cover: the baked (blurred) cover, its edge sharpened by the (finer) forest mask — except where the
   // forest encloses the point (glades, the Old Forest Road, the scars of the Mountains of Mirkwood): there
   // the shell closes over three quarters of the gap at range (a dark seam, never a pale cut-out)

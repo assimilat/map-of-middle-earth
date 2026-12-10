@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import GUI from 'lil-gui';
 import shotsJson from '../../data/qa/shots.json';
 import { Engine } from '../core/Engine.ts';
-import { defaultSceneState, type SceneState } from '../core/types.ts';
+import { defaultSceneState, type SceneState, type System } from '../core/types.ts';
 import type { QualityTierId } from '../core/quality.ts';
 import { installCaptureApi } from '../render/capture.ts';
 import { World } from '../world/World.ts';
@@ -28,6 +28,7 @@ import type { RouteJson, TimelineJson } from '../tour/schema.ts';
 import { RouteSystem } from '../route/RouteSystem.ts';
 import { TitleSystem, titleSubjects } from '../titles/TitleSystem.ts';
 import { loadFilmFonts } from '../titles/fonts.ts';
+import { ORTHO } from '../render/ortho.ts';
 
 /**
  * Load the world and register every system. Order matters: environment first (writes the shared
@@ -89,8 +90,13 @@ async function buildWorld(engine: Engine, quality: QualityTierId, shots: ShotSpe
     });
     emission.setDynamic((s) => [...effects.lights(s), ...r.lights(s)]);
   } else emission.setDynamic((s) => effects.lights(s));
+  // ortho tiles: no slab sides / plinth, no light sprites or effects (camera-facing, sized for a lens) — their
+  // scene objects move to layer 1, which no camera draws (their systems still run: spill, dynamic lights)
+  const orthoHidden = new Set<System>([diorama, emission, effects]);
   for (const s of [environment, terrain, water, vegetation, diorama, landmarks, emission, effects, ...(route ? [route] : []), ...(titles ? [titles] : [])]) {
+    const before = new Set(engine.scene.children);
     await engine.register(s);
+    if (ORTHO.on && orthoHidden.has(s)) for (const o of engine.scene.children) if (!before.has(o)) o.traverse((c) => c.layers.set(1));
     mark(`init:${s.id}`);
   }
   if (film) {
@@ -185,6 +191,8 @@ export async function boot(canvas: HTMLCanvasElement, status: HTMLElement, param
   };
   const api = installCaptureApi(engine, ready, resolveInWorld, (id) => shots.find((s) => s.id === id));
   const filmMode = params.has('film');
+  // ortho tiles (tools/capture/ortho.ts): decided before any material is built (render/ortho.ts)
+  ORTHO.on = params.has('ortho') && !filmMode;
 
   try {
     const built = await buildWorld(engine, quality, shots, status, filmMode);

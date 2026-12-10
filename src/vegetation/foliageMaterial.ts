@@ -7,6 +7,7 @@ import { Arch, archReach } from './archetypes.ts';
 import { RING, RNOM, TRUNK_LIMB, TRUNK_RING, WHOLE } from './clumpGeometry.ts';
 import { HERO_TRUNK } from './authored.ts';
 import { createFoamTexture, FOAM_PERIOD } from './foamTexture.ts';
+import { eyeFor } from '../render/ortho.ts';
 import { Kind, KIND_COUNT, LORIEN_TRUNK_K } from './placement.ts';
 
 type N = TslNode;
@@ -535,7 +536,8 @@ export function createFoliageMaterial(world: World, opts: FoliageOptions = {}): 
     // clump relief on near crowns (stills / film): displace along the geometric normal, so
     // silhouettes break up into clumps instead of smooth potatoes
     const grainV = grainOf(R.mul(hr), ik);
-    const distV = length(vec3(iA.x, ground, iA.y).sub(env.cameraPos));
+    const pV = vec3(iA.x, ground, iA.y);
+    const distV = length(pV.sub(eyeFor(pV)));
     const fadeV = smoothstep(2.5, 7.0, grainV.mul(pxPerKm).div(distV)).mul(select(isTrunk, float(0), relief));
     const tV = texture3D(foam, basePos.div(grainV).add(foamOff(seed)).div(FOAM_PERIOD)).level(0);
     const nGeoW = vec3(nGeo.x.mul(cs).add(nGeo.z.mul(sn)), nGeo.y, nGeo.z.mul(cs).sub(nGeo.x.mul(sn)));
@@ -584,7 +586,7 @@ export function createFoliageMaterial(world: World, opts: FoliageOptions = {}): 
   const crownF = select(isTrunkF, float(0), float(1));
   const ikF = int(vKind.add(0.5)).toVar();
   const p = positionWorld;
-  const dist = length(p.sub(env.cameraPos));
+  const dist = length(p.sub(eyeFor(p)));
 
   let bumpG: N = vec3(0);
   let creaseA: N = float(1);

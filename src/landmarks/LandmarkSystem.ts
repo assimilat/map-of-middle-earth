@@ -1,7 +1,10 @@
-import { Group, Mesh } from 'three/webgpu';
+import { Group, Mesh, Vector3 } from 'three/webgpu';
 import type { FrameContext, InitContext, System } from '../core/types.ts';
 import { materialFor, structureTier } from '../materials/families.ts';
 import type { World } from '../world/World.ts';
+import { ORTHO } from '../render/ortho.ts';
+
+const _eye = new Vector3();
 import type { BuiltLandmark } from './records.ts';
 
 /**
@@ -103,7 +106,9 @@ export class LandmarkSystem implements System {
     for (const b of this.built) {
       const levels = this.lodGroups.get(b.id);
       if (!levels?.length) continue;
-      const L = LandmarkSystem.selectLod(b, cam.position, cam.fov, frame.viewport.height, levels.length, frame.state.lodBias ?? 1, frame.state.lodDither);
+      // (ortho tiles: seen from straight above at the virtual eye height)
+      const eye = ORTHO.on ? _eye.set(b.bounds.center[0], cam.position.y, b.bounds.center[2]) : cam.position;
+      const L = LandmarkSystem.selectLod(b, eye, cam.fov, frame.viewport.height, levels.length, frame.state.lodBias ?? 1, frame.state.lodDither);
       for (let k = 0; k < levels.length; k++) levels[k].visible = k === L;
       this.stats.lod[b.id] = L;
       tris += this.lodTris.get(b.id)![L];

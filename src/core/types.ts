@@ -1,6 +1,7 @@
 import type { PerspectiveCamera, Scene } from 'three/webgpu';
 import type { QualityTier, QualityTierId } from './quality.ts';
 import { DEEP_FOCUS_FSTOP } from '../render/lens.ts';
+import type { OrthoState } from '../render/ortho.ts';
 
 /** A camera pose in world units (1 unit = 1 km of the ME-GIS grid; X east, -Z north, Y up). */
 export interface CameraState {
@@ -79,6 +80,11 @@ export interface SceneState {
    * lays its labels out); absent = the overlay assumes the film's own shutter
    */
   shutterCentre?: number;
+  /**
+   * ortho tiles (`?ortho=1` pages only, tools/capture/ortho.ts): a straight-down orthographic view centred on
+   * camera.target; absent everywhere else
+   */
+  ortho?: OrthoState;
 }
 
 export interface FrameContext {

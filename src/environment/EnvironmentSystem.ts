@@ -12,6 +12,8 @@ import { CloudField } from './clouds.ts';
 import { RegionLook } from './regionLook.ts';
 import { CloudLayer, deckUnderside } from './cloudLayer.ts';
 import { writeEvents } from '../materials/gates.ts';
+import { ORTHO, ORTHO_DEFAULTS, orthoUniforms } from '../render/ortho.ts';
+import { gradeUniforms } from '../render/PostPipeline.ts';
 
 const { positionWorld } = tsl;
 
@@ -31,6 +33,9 @@ const DECK_FILL = 0.8;
 const ASH_RAMP_K = [1.1, 2.0] as const;
 
 const _focus = new Vector3();
+/** ortho mode: RegionLook reads the focus from this far above it — the neutral world grade (no region look) */
+const ORTHO_GRADE_EYE_KM = 5000;
+const _wide = new Vector3();
 const _tone = new Color();
 const _gnd = new Color();
 const lumC = (c: Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
@@ -128,8 +133,9 @@ export class EnvironmentSystem implements System {
     env.viewportH.value = frame.viewport.height;
     env.pxPerKm.value = frame.viewport.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
 
-    // ---- sun & daylight
-    const sunDir = sunDirection(state.tod, state.dayOfYear, env.sunDir.value);
+    // ---- sun & daylight (ortho tiles: one fixed direction, SceneState.ortho)
+    const o = ORTHO.on ? state.ortho : undefined;
+    const sunDir = o ? orthoSun(o.sunAzimuthDeg ?? ORTHO_DEFAULTS.sunAzimuthDeg, o.sunElevationDeg ?? ORTHO_DEFAULTS.sunElevationDeg, env.sunDir.value) : sunDirection(state.tod, state.dayOfYear, env.sunDir.value);
     const dl = daylight(sunDir);
     env.sunColor.value.copy(dl.sunColor);
     env.sunIntensity.value = dl.sunIntensity;
@@ -167,7 +173,8 @@ export class EnvironmentSystem implements System {
     env.cloudVis.value = 1 - smooth(260, 700, focusDist);
 
     // ---- region grade + sky tint + ash deck around the camera focus (pure in SceneState)
-    this.regionLook.evaluate(state, camera.position, dl.night);
+    // (ortho tiles: the neutral world grade everywhere — RegionLook's wide-view fade, read from far above)
+    this.regionLook.evaluate(state, o ? _wide.set(tx, ORTHO_GRADE_EYE_KM, tz) : camera.position, dl.night);
     const deck = this.regionLook.deck;
     // the key light under the pall: per fragment atmo2.R × this (relaxed for the whole-table views;
     // the focus blend is continuous — RegionLook leans on the strongest deck as its weight → 0)
@@ -233,8 +240,31 @@ export class EnvironmentSystem implements System {
     this.sky.position.copy(camera.position);
     this.sky.updateMatrixWorld();
 
+    // ---- ortho tiles: a clear sky (no cloud shadows, no pall over Mordor) unless asked for, the vertical air
+    // column's haze amount, and a post pass without the camera's own artefacts (vignette, bloom, halation)
+    if (o) {
+      if (!o.clouds) {
+        env.cloudShadow.value = 0;
+        env.deckShadow.value = 0;
+        env.cloudVis.value = 0;
+        for (const m of [this.cloudLayer.deck, this.cloudLayer.cumulus]) if (m) m.visible = false;
+      }
+      orthoUniforms.haze.value = o.haze ?? ORTHO_DEFAULTS.haze;
+      gradeUniforms.vignette.value = 0;
+      gradeUniforms.bloomStrength.value = 0;
+      gradeUniforms.halation.value = 0;
+    }
+
     // ---- key shadow fitted to the visible slab
     const softKm = 0.22 + focusDist * 0.00055;
     this.shadow.fit(camera, focusDist, keyDir, this.bounds, softKm);
   }
+}
+
+/** Ortho tiles: the direction TO the sun from its azimuth (degrees clockwise from north) and elevation. */
+function orthoSun(azimuthDeg: number, elevationDeg: number, out: Vector3): Vector3 {
+  const az = (azimuthDeg * Math.PI) / 180;
+  const el = (elevationDeg * Math.PI) / 180;
+  // X east, −Z north
+  return out.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
 }

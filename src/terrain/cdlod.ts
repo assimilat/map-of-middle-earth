@@ -90,4 +90,29 @@ export class Cdlod {
     for (const r of this.roots) visit(r.x, r.z, this.opt.rootSize, this.opt.levels - 1);
     return n;
   }
+
+  /**
+   * Ortho mode: every node of LOD `lod` (aligned to the root grid) that overlaps the world rectangle
+   * [x0, x1] × [z0, z1] — one level, no morph, a pure function of world position (tiles meet seamlessly).
+   * Returns the patch count.
+   */
+  selectRect(x0: number, z0: number, x1: number, z1: number, lod: number, out: Float32Array): number {
+    const size = this.leafSize * 2 ** lod;
+    const { xMin, zMin, xMax, zMax } = this.spec;
+    const i0 = Math.max(0, Math.floor((x0 - xMin) / size));
+    const i1 = Math.min(Math.ceil((xMax - xMin) / size) - 1, Math.floor((x1 - xMin) / size));
+    const j0 = Math.max(0, Math.floor((z0 - zMin) / size));
+    const j1 = Math.min(Math.ceil((zMax - zMin) / size) - 1, Math.floor((z1 - zMin) / size));
+    const cap = out.length / 4;
+    let n = 0;
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1 && n < cap; i++) {
+        out[n * 4] = xMin + i * size;
+        out[n * 4 + 1] = zMin + j * size;
+        out[n * 4 + 2] = size;
+        out[n * 4 + 3] = lod;
+        n++;
+      }
+    return n;
+  }
 }

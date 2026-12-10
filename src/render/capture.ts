@@ -1,9 +1,11 @@
 import { PerspectiveCamera, REVISION, Vector3 } from 'three/webgpu';
 import type { Engine, GpuInfo } from '../core/Engine.ts';
 import { StaticTimeline, type ShotSpec, type Timeline } from '../core/Timeline.ts';
-import type { SceneState } from '../core/types.ts';
+import { defaultSceneState, type SceneState } from '../core/types.ts';
 import type { ShotSpecInput } from '../camera/shots.ts';
 import { terrainDetailError } from '../terrain/terrainTextures.ts';
+
+import { ORTHO, ORTHO_DEFAULTS, type OrthoState } from './ortho.ts';
 
 export interface CaptureRequest {
   /** output name (file stem) — the Node harness decides the directory */
@@ -27,6 +29,12 @@ export interface CaptureRequest {
    * fast frame rendered with more time samples keeps the same depth of field as its neighbours (default spp)
    */
   lensSpp?: number;
+  /**
+   * ortho tiles (`?ortho=1` pages only): a straight-down orthographic picture centred on world (x, z) =
+   * `center`, `halfWidth` × `halfHeight` km, at noon light from the fixed ortho sun (render/ortho.ts);
+   * replaces shot / shotId / timelineId
+   */
+  ortho?: OrthoState & { center: [number, number] };
 }
 
 export interface CaptureResult {
@@ -194,6 +202,24 @@ export function shutterMotionPx(a: SceneState, b: SceneState, heightAt: (x: numb
   return d[Math.min(d.length - 1, Math.floor(0.9 * d.length))];
 }
 
+/** One ortho tile's frame (a constant timeline): see CaptureRequest.ortho. */
+function orthoTimeline(req: OrthoState & { center: [number, number] }, quality: SceneState['quality']): Timeline {
+  if (!ORTHO.on) throw new Error('capture: ortho tiles need an ?ortho=1 page');
+  const { center, ...ortho } = req;
+  const [x, z] = center;
+  const eye = ortho.eyeKm ?? ORTHO_DEFAULTS.eyeKm;
+  const base = defaultSceneState();
+  const state: SceneState = defaultSceneState({
+    tod: 12,
+    dayOfYear: 172,
+    quality,
+    camera: { position: [x, eye, z], target: [x, 0, z], fov: 30 },
+    weather: { cloudCoverage: ortho.clouds ? base.weather.cloudCoverage : 0, wind: base.weather.wind },
+    ortho,
+  });
+  return { id: 'ortho', duration: 0, evaluate: () => state };
+}
+
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', bytes as BufferSource);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -242,7 +268,7 @@ export function installCaptureApi(
         const found = findShot(req.shotId);
         if (found) input = req.tod !== undefined ? { ...found, tod: req.tod } : found;
       }
-      const timeline: Timeline | undefined = input ? new StaticTimeline(resolveShot(input)) : timelines.get(req.timelineId ?? '');
+      const timeline: Timeline | undefined = req.ortho ? orthoTimeline(req.ortho, engine.quality.id) : input ? new StaticTimeline(resolveShot(input)) : timelines.get(req.timelineId ?? '');
       if (!timeline) throw new Error(`capture: no shot/timeline for ${req.name}`);
       if (input?.quality) engine.setQuality(input.quality);
       engine.setSize(req.width, req.height);
@@ -255,7 +281,7 @@ export function installCaptureApi(
       // a registered timeline (the film): every sub-sample carries the frame's shutter centre (the overlay
       // lays its labels out there, for this capture's actual shutter) and, with several sub-samples, a
       // stratified LOD dither phase (LOD switches dissolve over the accumulation); still shots carry neither
-      const film = !input;
+      const film = !input && !req.ortho;
       const shutterCentre = t0 + 0.5 * shutter * frameDt;
       // shutter 0 (every still) evaluates t0 for every sub-sample, exactly as before S5
       engine.renderAccumulated(

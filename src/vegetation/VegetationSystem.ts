@@ -21,6 +21,7 @@ import { landmarkForestRecords } from './forests.ts';
 import { archOf, retires, spreadOf } from './archetypes.ts';
 import { bakeCanopyShell, setShellTier } from './canopyShell.ts';
 import { SHELL_ON, shellBand, shellTierScale } from './shellConfig.ts';
+import { ORTHO, eyeDistance } from '../render/ortho.ts';
 import { applyTreeCaps } from './treeCaps.ts';
 
 /** Spatial chunk size (km) for culling / LOD selection. */
@@ -533,7 +534,7 @@ export class VegetationSystem implements System {
       const cy = this.heroY[k] - 1 + half;
       _sphere.set(_v.set(this.hero[s], cy, this.hero[s + 1]), Math.hypot(hr, half) + SHADOW_MARGIN);
       if (!_frustum.intersectsSphere(_sphere)) continue;
-      const dist = _v.set(this.hero[s] - camPos.x, this.heroY[k] + this.hero[s + 4] - camPos.y, this.hero[s + 1] - camPos.z).length();
+      const dist = eyeDistance(camPos, this.hero[s], this.heroY[k] + this.hero[s + 4], this.hero[s + 1]);
       const lod = lodOf(this.hero, s, dist, 1);
       if (lod === 0 && this.debug.forceLod === null && heroBucket.count < heroBucket.cap) write(heroBucket, this.hero, s, 1);
       else emit(this.hero, s, lod, 1);
@@ -544,7 +545,7 @@ export class VegetationSystem implements System {
     this.chunks.forEach((ch, i) => {
       _box.copy(ch.box).expandByScalar(SHADOW_MARGIN);
       if (!_frustum.intersectsBox(_box)) return;
-      visible.push({ ch, d: Math.max(1, ch.box.distanceToPoint(camPos)), i });
+      visible.push({ ch, d: Math.max(1, ORTHO.on ? camPos.y - ch.box.max.y : ch.box.distanceToPoint(camPos)), i });
     });
     visible.sort((a, b) => a.d - b.d || a.i - b.i);
 
@@ -558,7 +559,7 @@ export class VegetationSystem implements System {
             emit(this.coarse, s, last, 1);
             continue;
           }
-          const dist = _v.set(this.coarse[s] - camPos.x, this.coarseY[k] - camPos.y, this.coarse[s + 1] - camPos.z).length();
+          const dist = eyeDistance(camPos, this.coarse[s], this.coarseY[k], this.coarse[s + 1]);
           emit(this.coarse, s, lodOf(this.coarse, s, dist, 1, lodBias), 1);
         }
       }
@@ -568,7 +569,7 @@ export class VegetationSystem implements System {
       if (ch.canopyCount > 0 && d < shellFar) {
         for (let k = ch.canopyStart; k < ch.canopyStart + ch.canopyCount; k++) {
           const s = k * F;
-          const dist = _v.set(this.canopy[s] - camPos.x, this.canopyY[k] - camPos.y, this.canopy[s + 1] - camPos.z).length();
+          const dist = eyeDistance(camPos, this.canopy[s], this.canopyY[k], this.canopy[s + 1]);
           const sc = shellScale(dist, shellNear, shellFar);
           if (sc < 0.03) continue;
           const scH = 0.5 + 0.5 * sc;
@@ -581,7 +582,7 @@ export class VegetationSystem implements System {
           const s = k * F;
           const x = this.fine[s];
           const z = this.fine[s + 1];
-          const dist = _v.set(x - camPos.x, this.fineY[k] - camPos.y, z - camPos.z).length();
+          const dist = eyeDistance(camPos, x, this.fineY[k], z);
           if (dist >= bandR) continue;
           const t = Math.min(1, Math.max(0, (dist - bandIn) / (bandR - bandIn)));
           // (forest fill retires into the canopy shell with the patches: sinking like them)

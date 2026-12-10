@@ -12,6 +12,7 @@ import { strata, strataFootprint } from '../materials/strata.ts';
 import { VOLCANIC, volcanicCrust } from './volcanic.ts';
 import { spillIrradiance } from '../emission/spill.ts';
 import { canopyShell } from '../vegetation/canopyShell.ts';
+import { ORTHO, orthoUniforms } from '../render/ortho.ts';
 
 type N = TslNode;
 
@@ -179,13 +180,15 @@ export function createTerrainMaterial(world: World, cdlod: Cdlod, patchAttr: Ins
     const h0 = texture(hTex, toUv(xz0)).level(0).r;
     const dist = length(vec3(xz0.x, h0, xz0.y).sub(env.cameraPos));
     const li = int(lod).toVar();
-    const k = select(forced, float(1), clamp(dist.sub(mstart.element(li)).div(max(ranges.element(li).sub(mstart.element(li)), 1e-3)), 0, 1));
+    // (ortho mode: one LOD over the tile, never morphed — TerrainSystem / Cdlod.selectRect)
+    const k = ORTHO.on ? float(0) : select(forced, float(1), clamp(dist.sub(mstart.element(li)).div(max(ranges.element(li).sub(mstart.element(li)), 1e-3)), 0, 1));
     const frac = fract(g.mul(gridN * 0.5)).mul(2 / gridN);
     const xz = origin.add(g.sub(frac.mul(k)).mul(size));
     const h = texture(hTex, toUv(xz)).level(0).r;
     // skirts hang below the patch edge in the colour pass only; in the shadow pass they collapse
     // onto the edge (zero-area) so they never cast seam-line shadows
-    const y = withSkirt ? h.sub(skirt.mul(size.mul(0.03).add(0.08))) : h;
+    // (ortho mode: the shadow caster is the relief at the ortho relief scale — gentler relief, shorter shadows)
+    const y = withSkirt ? h.sub(skirt.mul(size.mul(0.03).add(0.08))) : ORTHO.on ? h.mul(orthoUniforms.reliefScale) : h;
     return vec3(xz.x, y, xz.y);
   })();
 
@@ -735,7 +738,9 @@ export function createTerrainMaterial(world: World, cdlod: Cdlod, patchAttr: Ins
     // (no curvature darkening in the volcanic plains' ripple troughs)
     const occl = ao.mul(float(1).sub(max(curv, 0).mul(0.12).mul(float(1).sub(flatV))));
     col.assign(col.mul(mix(float(0.8), float(1), occl)));
-    outNormal.assign(nW);
+    // (ortho mode: the shading normal's slope at the ortho relief scale; the slope-driven ground rules above keep
+    // the diorama's relief)
+    outNormal.assign(ORTHO.on ? normalize(nW.mul(vec3(orthoUniforms.reliefScale, 1, orthoUniforms.reliefScale))) : nW);
     outAO.assign(mix(float(1), occl, 0.85));
     const rough = mix(mix(mix(float(0.92), crustRough, crustW), float(0.82), rock), float(0.55), snow);
     outRough.assign(mix(mix(rough, float(0.24), pools.mul(0.85)), float(0.12), channel));

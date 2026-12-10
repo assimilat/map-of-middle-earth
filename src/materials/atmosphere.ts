@@ -18,6 +18,7 @@ import { env } from './environment.ts';
 import { atmoLook, DECK_DEFAULT_HEIGHT, DECK_DEFAULT_TOP, deckLook, lookColor, lookField, strongestDeck, type DeckLook } from './looks.ts';
 import type { World } from '../world/World.ts';
 import { SLAB } from '../diorama/slabSpec.ts';
+import { ORTHO, eyeFor, orthoUniforms } from '../render/ortho.ts';
 import { spillInScatter } from '../emission/spill.ts';
 
 type N = TslNode;
@@ -845,6 +846,10 @@ export class Atmosphere {
 
   /** `scene.fogNode`: the material output seen through the atmosphere from the camera. */
   fogNode(inScatter = true, midTap = true): N {
+    // ortho tiles: the air column straight above each point (a vertical ray from the virtual eye), scaled by
+    // the tile set's haze amount — no camera-ray terms (eye taps, the pall seen from under it)
+    if (ORTHO.on)
+      return Fn(() => vec4(mix(output.rgb, this.apply(output.rgb, eyeFor(positionWorld), positionWorld, inScatter, false, false, null, 1, midTap), orthoUniforms.haze), output.a))();
     return Fn(() => vec4(this.apply(output.rgb, env.cameraPos, positionWorld, inScatter, false, true, null, 1, midTap), output.a))();
   }
 }
