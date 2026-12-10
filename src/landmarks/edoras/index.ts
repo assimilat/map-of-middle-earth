@@ -157,7 +157,7 @@ export default defineLandmark({
             rot: [0, (Math.atan2(-gx, -gz) * 180) / Math.PI + (k.r(6) - 0.5) * 8, 0],
             pitch: 52 + k.r(7) * 8,
             overhang: 0.03,
-            dig: 0.75,
+            dig: 0.45,
             bank: { color: TURF, shade: 0.92 + k.r(8) * 0.12 },
             color: TIMBER,
             shade: 0.85 + k.r(9) * 0.3,

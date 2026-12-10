@@ -173,6 +173,8 @@ export function decal(k: ProxyKit, path: V2[], width: number, o: { fam?: FamilyI
       const z0 = az + ((bz - az) * j) / n;
       const x1 = ax + ((bx - ax) * (j + 1)) / n;
       const z1 = az + ((bz - az) * (j + 1)) / n;
+      // (a plank straddling the edge of a terrain cut would stand on end in the dug garden: drop it)
+      if (Math.abs(k.ground(x1, z1) - k.ground(x0, z0)) > Math.hypot(x1 - x0, z1 - z0) * 1.2) continue;
       const mx = (x0 + x1) / 2;
       const mz = (z0 + z1) / 2;
       const my = k.ground(mx, mz);
@@ -228,6 +230,8 @@ export function hedge(k: ProxyKit, path: V2[], h = 0.022, t = 0.032): void {
       const z1 = az + ((bz - az) * (j + 1)) / n;
       const y0 = k.ground(x0, z0);
       const y1 = k.ground(x1, z1);
+      // (nor a hedge segment pitched over the edge of a terrain cut)
+      if (Math.abs(y1 - y0) > Math.hypot(x1 - x0, z1 - z0) * 1.2) continue;
       const L = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
       const D = norm([x1 - x0, y1 - y0, z1 - z0]);
       const d = D[1];
