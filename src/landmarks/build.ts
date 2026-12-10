@@ -3,9 +3,9 @@ import { hexToLinear } from '../materials/families.ts';
 import type { World } from '../world/World.ts';
 import { landmarkOrigin, rotateLocal } from './frame.ts';
 import { bakeVertexAO, stripBakeAttributes } from './kit/ao.ts';
-import { ProxyKit, type KitLight, type KitOutput } from './kit/ProxyKit.ts';
+import { ProxyKit, cutFloorAt, type KitCut, type KitLight, type KitOutput } from './kit/ProxyKit.ts';
 import { canLoadModels, loadModel, mergeLods, modelFootprint, unionBox } from './model.ts';
-import { DEFAULT_GATE, lightExtras, type AuthoredTree, type BuiltLandmark, type ContactRecord, type ForestArea, type ForestRecord, type LightRecord, type LodGeometry, type V2 } from './records.ts';
+import { DEFAULT_GATE, lightExtras, type AuthoredTree, type BuiltLandmark, type ContactRecord, type CutRecord, type ForestArea, type ForestRecord, type LightRecord, type LodGeometry, type V2 } from './records.ts';
 import type { LandmarkDefinition, TreeDecl } from './types.ts';
 
 export interface BuildOptions {
@@ -40,6 +40,16 @@ export async function buildLandmarks(world: World, defs: LandmarkDefinition[], o
   const out = [...defs].sort((a, b) => a.id.localeCompare(b.id)).map((d) => buildOne(world, d, opts, models.get(d.id)));
   buildStats.total = Math.round(performance.now() - t0);
   return out;
+}
+
+/**
+ * The local ground with the kit's terrain cuts dug out (no higher than a cut's floor inside its footprint),
+ * so the AO bake does not read a dug hole's walls and floor as buried under the turf the terrain no longer
+ * draws there.
+ */
+function cutGround(ground: (x: number, z: number) => number, cuts: KitCut[]): (x: number, z: number) => number {
+  if (!cuts.length) return ground;
+  return (x, z) => Math.min(ground(x, z), cutFloorAt(cuts, x, z));
 }
 
 function buildOne(world: World, def: LandmarkDefinition, opts: BuildOptions, model?: LodGeometry[]): BuiltLandmark {
@@ -88,7 +98,7 @@ function buildOne(world: World, def: LandmarkDefinition, opts: BuildOptions, mod
   }
   if (keep && opts.ao !== false && kit.lods.length) {
     const ta = performance.now();
-    bakeVertexAO(kit.lods, localGround, { seed });
+    bakeVertexAO(kit.lods, cutGround(localGround, kit.cuts ?? []), { seed });
     buildStats.aoMs += performance.now() - ta;
   } else if (keep) stripBakeAttributes(kit.lods);
   if (!keep) for (const lod of kit.lods) for (const g of lod.values()) g.dispose();
@@ -159,6 +169,11 @@ function buildOne(world: World, def: LandmarkDefinition, opts: BuildOptions, mod
     return { x, z, baseY: origin[1] + c.baseY * s, groundY: origin[1] + c.groundY * s, h: c.h * s };
   });
 
+  const cuts: CutRecord[] = (kit.cuts ?? []).map((c) => {
+    const [x, z] = toWorld(c.at[0], c.at[1]);
+    return { landmark: def.id, x, z, yaw: ((c.yawDeg - hd) * Math.PI) / 180, halfWidth: c.halfWidth * s, halfWidthFront: c.halfWidthFront * s, back: c.back * s, front: c.front * s, floorY: origin[1] + c.floor * s };
+  });
+
   return {
     id: def.id,
     def,
@@ -172,6 +187,7 @@ function buildOne(world: World, def: LandmarkDefinition, opts: BuildOptions, mod
     forests,
     bounds,
     contacts,
+    cuts,
     stats: { tris, bytes, buildMs: Math.round(performance.now() - t0) },
   };
 }

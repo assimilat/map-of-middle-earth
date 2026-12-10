@@ -7,6 +7,8 @@ import { createPatchGeometry } from './patchGeometry.ts';
 import { createTerrainMaterial } from './terrainMaterial.ts';
 import { loadTerrainDetail } from './terrainTextures.ts';
 import { releaseLookField } from '../materials/looks.ts';
+import type { CutRecord } from '../landmarks/records.ts';
+import { cutMaskNode } from './cuts.ts';
 
 const MAX_PATCHES = 4096;
 
@@ -19,7 +21,14 @@ export class TerrainSystem implements System {
   private patchAttr = new InstancedBufferAttribute(this.patchData, 4);
   patchCount = 0;
 
+  private cuts: CutRecord[] = [];
+
   constructor(private readonly world: World) {}
+
+  /** Landmark terrain cuts (records.ts CutRecord) — before init: the terrain is not drawn inside them. */
+  setCuts(cuts: CutRecord[]): void {
+    this.cuts = cuts;
+  }
 
   async init(ctx: InitContext): Promise<void> {
     const q = ctx.quality.terrain;
@@ -31,6 +40,8 @@ export class TerrainSystem implements System {
     const maps = groundMaps(this.world);
     const detail = await loadTerrainDetail(ctx.quality);
     const material = createTerrainMaterial(this.world, this.cdlod, this.patchAttr, q.patchGrid, { quality: ctx.quality, maps, detail });
+    const mask = cutMaskNode(this.cuts);
+    if (mask) material.maskNode = mask;
     // the region-weight field's consumers are built (regional haze, field mask, ground look)
     releaseLookField(this.world);
     this.mesh = new Mesh(geometry, material);

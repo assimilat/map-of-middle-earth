@@ -49,6 +49,7 @@ async function buildWorld(engine: Engine, quality: QualityTierId, shots: ShotSpe
 
   const environment = new EnvironmentSystem(world);
   const terrain = new TerrainSystem(world);
+  terrain.setCuts(built.flatMap((b) => b.cuts));
   const water = new WaterSystem(world);
   water.setPools(landmarkPools(world, LANDMARKS));
   water.setReflectors(landmarkReflectors(world, LANDMARKS));

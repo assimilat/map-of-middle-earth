@@ -227,6 +227,23 @@ export interface ContactRecord {
  */
 export type LodGeometry = Map<string, BufferGeometry>;
 
+/**
+ * A world-space terrain cut (kit `cut`): the terrain surface is not drawn inside the oriented footprint
+ * above `floorY` — centre (x, z) at the back-edge origin, `yaw` the facing angle (radians, world: facing =
+ * (sin yaw, cos yaw)), v from −back to +front along it, |u| ≤ halfWidth → halfWidthFront.
+ */
+export interface CutRecord {
+  landmark: string;
+  x: number;
+  z: number;
+  yaw: number;
+  halfWidth: number;
+  halfWidthFront: number;
+  back: number;
+  front: number;
+  floorY: number;
+}
+
 export interface BuiltLandmark {
   id: string;
   def: LandmarkDefinition;
@@ -246,6 +263,8 @@ export interface BuiltLandmark {
   /** world-space bounds: centre, horizontal radius (km), height above the origin (km) */
   bounds: { center: V3; r: number; h: number };
   contacts: ContactRecord[];
+  /** terrain cuts (TerrainSystem.setCuts) */
+  cuts: CutRecord[];
   /** triangles per LOD, geometry bytes, build time (diagnostics only — never drives rendering) */
   stats: { tris: number[]; bytes: number; buildMs: number };
 }

@@ -246,10 +246,29 @@ export interface KitContact {
   h: number;
 }
 
+/**
+ * A terrain cut recorded by the kit, local km: the terrain surface is not drawn inside an oriented
+ * footprint above `floor` (TerrainSystem.setCuts) — a hole dug into a hillside whose walls, floor and back
+ * the landmark builds with kit geometry. Footprint frame: origin `at`, `yawDeg` the facing (a house's +z,
+ * see `ProxyKit.house`), v along the facing from −`back` to +`front`, u across, |u| ≤ the half width
+ * (linear from `halfWidth` at −back to `halfWidthFront` at +front).
+ */
+export interface KitCut {
+  at: V2;
+  yawDeg: number;
+  halfWidth: number;
+  halfWidthFront: number;
+  back: number;
+  front: number;
+  floor: number;
+}
+
 export interface KitOutput {
   /** LOD0 … LODn (1–3), one merged geometry per material key; `_contactH` still attached (AO bake) */
   lods: LodGeometry[];
   lights: KitLight[];
+  /** terrain cuts (optional: absent = none) */
+  cuts?: KitCut[];
   trees: KitTree[];
   contacts: KitContact[];
   /** local bounds of LOD0 (null when empty) */
@@ -274,6 +293,23 @@ interface Part {
   h: number;
   aoMin: number;
 }
+
+/** The lowest floor of the cuts whose footprint holds local (x, z); +Infinity outside them all. */
+export function cutFloorAt(cuts: readonly KitCut[], x: number, z: number): number {
+  let f = Infinity;
+  for (const c of cuts) {
+    const y = c.yawDeg * DEG_;
+    const dx = x - c.at[0];
+    const dz = z - c.at[1];
+    const v = dx * Math.sin(y) + dz * Math.cos(y);
+    if (v < -c.back || v > c.front) continue;
+    const u = dx * Math.cos(y) - dz * Math.sin(y);
+    const t = (v + c.back) / (c.back + c.front);
+    if (Math.abs(u) <= c.halfWidth + (c.halfWidthFront - c.halfWidth) * t) f = Math.min(f, c.floor);
+  }
+  return f;
+}
+const DEG_ = Math.PI / 180;
 
 /** sink of seated parts into the ground, km */
 export const SINK = 0.02;
@@ -310,6 +346,7 @@ export class ProxyKit {
   readonly lights: KitLight[] = [];
   readonly trees: KitTree[] = [];
   readonly contacts: KitContact[] = [];
+  readonly cuts: KitCut[] = [];
 
   /**
    * @param groundFn local terrain height at local (x, z) relative to the origin's ground (y = 0),
@@ -322,9 +359,13 @@ export class ProxyKit {
     this.kseed = hash32(seed, 0x6b697432);
   }
 
-  /** Local terrain height under local (x, z) (after stamps). */
+  /**
+   * Local terrain height under local (x, z) (after stamps), and no higher than the floor of any terrain cut
+   * recorded so far (`cut`) whose footprint holds the point — parts placed after a cut sit in the hole.
+   */
   ground(x: number, z: number): number {
-    return this.groundFn(x, z);
+    const g = this.groundFn(x, z);
+    return this.cuts.length ? Math.min(g, cutFloorAt(this.cuts, x, z)) : g;
   }
 
   /** The author's uniform [0,1) random stream (stateless per call index; unaffected by kit internals). */
@@ -1850,6 +1891,26 @@ export class ProxyKit {
   // ---------------------------------------------------------------- records
 
   /** A point light (local km). Gate defaults by kind (records.ts DEFAULT_GATE). */
+  /**
+   * Record a terrain cut (see KitCut): the terrain is not drawn inside the footprint above `floor` (local
+   * y). The landmark must close the hole with its own geometry (floor, walls, back face), and keep the
+   * cut's edges inside that geometry's thickness.
+   */
+  cut(o: { at: V2; yawDeg: number; halfWidth: number; halfWidthFront?: number; back: number; front: number; floor: number }): this {
+    this.cuts.push({ at: o.at, yawDeg: o.yawDeg, halfWidth: o.halfWidth, halfWidthFront: o.halfWidthFront ?? o.halfWidth, back: o.back, front: o.front, floor: o.floor });
+    return this;
+  }
+
+  /**
+   * A part from caller-built geometry (kit/geom.ts `Geo`, part space; placed by `at` / `rot`, seated with
+   * `seat`) — for forms the primitives do not cover (dug walls, carved openings). Not regenerated per LOD.
+   */
+  geo(fam: FamilyId, g: Geo, o: PartOpts = {}): this {
+    this.begin();
+    this.place(fam, () => g.clone(), o);
+    return this;
+  }
+
   light(at: V3, o: LightOpts = {}): this {
     this.lights.push({ at, color: o.color ?? 0xffb060, intensity: o.intensity ?? 1, radius: o.radius ?? 0.02, kind: o.kind ?? 'lamp', gate: o.gate, flicker: o.flicker ?? 0, ...lightExtras(o) });
     return this;
@@ -1914,7 +1975,7 @@ export class ProxyKit {
    * runs that keep no geometry) packs LOD0 and regenerates nothing.
    */
   buildLods(o: { lod0Only?: boolean } = {}): KitOutput {
-    const out: KitOutput = { lods: [], lights: this.lights, trees: this.trees, contacts: this.contacts, bbox: null, parts: [] };
+    const out: KitOutput = { lods: [], lights: this.lights, trees: this.trees, contacts: this.contacts, cuts: this.cuts, bbox: null, parts: [] };
     if (!this.list.length) return out;
     const min: V3 = [Infinity, Infinity, Infinity];
     const max: V3 = [-Infinity, -Infinity, -Infinity];
