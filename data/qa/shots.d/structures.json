@@ -1,0 +1,436 @@
+{
+ "version": 1,
+ "notes": "Structure-detail review shots (feature/structure-detail): every landmark at 0.4x its -close bookmark distance (same azimuth, elevation, fov, aim, time of day, look), plus hobbit-hole close-ups. Set: structures.",
+ "shots": [
+  {
+   "id": "argonath-detail",
+   "tod": 16,
+   "camera": {
+    "orbit": {
+     "place": "argonath",
+     "distanceKm": 4.8,
+     "elevationDeg": -6,
+     "azimuthDeg": 33,
+     "fov": 40,
+     "lift": 4.1
+    }
+   }
+  },
+  {
+   "id": "barad-dur-detail",
+   "tod": 18.5,
+   "lookOverride": "mordor",
+   "camera": {
+    "orbit": {
+     "place": "barad-dur",
+     "distanceKm": 22.4,
+     "elevationDeg": 4,
+     "azimuthDeg": 145,
+     "fov": 40,
+     "lift": 5
+    }
+   }
+  },
+  {
+   "id": "black-gate-detail",
+   "tod": 16,
+   "lookOverride": "dagorlad",
+   "camera": {
+    "orbit": {
+     "place": "black-gate",
+     "distanceKm": 10.48,
+     "elevationDeg": -11.5,
+     "azimuthDeg": 320.5,
+     "fov": 48,
+     "lift": 5
+    }
+   }
+  },
+  {
+   "id": "bree-detail",
+   "tod": 19.2,
+   "camera": {
+    "orbit": {
+     "place": "bree",
+     "distanceKm": 8.8,
+     "elevationDeg": 3,
+     "azimuthDeg": 268,
+     "fov": 8,
+     "aimKm": [
+      0.4,
+      0.05
+     ],
+     "lift": 0.4
+    }
+   }
+  },
+  {
+   "id": "cirith-ungol-detail",
+   "tod": 21,
+   "lookOverride": "mordor",
+   "camera": {
+    "orbit": {
+     "place": "cirith-ungol",
+     "distanceKm": 12.8,
+     "elevationDeg": 14,
+     "azimuthDeg": 268,
+     "fov": 18,
+     "aimKm": [
+      1,
+      -0.5
+     ],
+     "lift": 3.6
+    }
+   }
+  },
+  {
+   "id": "dale-detail",
+   "tod": 18,
+   "camera": {
+    "orbit": {
+     "place": "dale",
+     "distanceKm": 8,
+     "elevationDeg": 11,
+     "azimuthDeg": 226,
+     "fov": 14,
+     "aimKm": [
+      -1.9,
+      -1.6
+     ],
+     "lift": 0.1
+    }
+   }
+  },
+  {
+   "id": "dol-guldur-detail",
+   "tod": 15,
+   "camera": {
+    "orbit": {
+     "place": "dol-guldur",
+     "distanceKm": 11.6,
+     "elevationDeg": 12,
+     "azimuthDeg": 100,
+     "fov": 14.5,
+     "lift": -0.9
+    }
+   }
+  },
+  {
+   "id": "edoras-detail",
+   "tod": 9,
+   "camera": {
+    "orbit": {
+     "place": "edoras",
+     "distanceKm": 6.4,
+     "elevationDeg": -3,
+     "azimuthDeg": 40,
+     "fov": 38,
+     "lift": 2.2
+    }
+   }
+  },
+  {
+   "id": "erebor-detail",
+   "tod": 18,
+   "camera": {
+    "orbit": {
+     "place": "erebor",
+     "distanceKm": 24.8,
+     "elevationDeg": 3.5,
+     "azimuthDeg": 185,
+     "fov": 35,
+     "lift": 8.5
+    }
+   }
+  },
+  {
+   "id": "grey-havens-detail",
+   "tod": 18.3,
+   "camera": {
+    "orbit": {
+     "place": "grey-havens",
+     "distanceKm": 10.4,
+     "elevationDeg": 21,
+     "azimuthDeg": 104,
+     "fov": 15,
+     "aimKm": [
+      -0.4,
+      0.8
+     ],
+     "lift": 0.3
+    }
+   }
+  },
+  {
+   "id": "helms-deep-detail",
+   "tod": 8,
+   "camera": {
+    "orbit": {
+     "place": "helms-deep",
+     "distanceKm": 8.4,
+     "elevationDeg": 6,
+     "azimuthDeg": 18,
+     "fov": 22,
+     "lift": 2.5
+    }
+   }
+  },
+  {
+   "id": "henneth-annun-detail",
+   "tod": 16,
+   "camera": {
+    "orbit": {
+     "place": "henneth-annun",
+     "distanceKm": 10,
+     "elevationDeg": 9,
+     "azimuthDeg": 288,
+     "fov": 18,
+     "aimKm": [
+      0.3,
+      0
+     ],
+     "lift": 2.5
+    }
+   }
+  },
+  {
+   "id": "hobbiton-detail",
+   "tod": 17.8,
+   "camera": {
+    "orbit": {
+     "place": "hobbiton",
+     "distanceKm": 2.8,
+     "elevationDeg": 6.5,
+     "azimuthDeg": 212,
+     "fov": 20,
+     "aimKm": [
+      -0.5,
+      0.4
+     ],
+     "lift": 0.15
+    }
+   }
+  },
+  {
+   "id": "isengard-detail",
+   "tod": 14,
+   "camera": {
+    "orbit": {
+     "place": "isengard",
+     "distanceKm": 16,
+     "elevationDeg": 15,
+     "azimuthDeg": 172,
+     "fov": 26,
+     "lift": 3
+    }
+   }
+  },
+  {
+   "id": "lake-town-detail",
+   "tod": 16.3,
+   "camera": {
+    "orbit": {
+     "place": "lake-town",
+     "distanceKm": 2.4,
+     "elevationDeg": 10,
+     "azimuthDeg": 40,
+     "fov": 34,
+     "aimKm": [
+      1.4,
+      0.4
+     ],
+     "lift": 2.6
+    }
+   }
+  },
+  {
+   "id": "lothlorien-detail",
+   "tod": 20.15,
+   "lookOverride": "lorien",
+   "camera": {
+    "orbit": {
+     "place": "lothlorien",
+     "distanceKm": 9.6,
+     "elevationDeg": 14,
+     "azimuthDeg": 250,
+     "fov": 35,
+     "lift": 3
+    }
+   }
+  },
+  {
+   "id": "minas-morgul-detail",
+   "tod": 21,
+   "lookOverride": "mordor",
+   "camera": {
+    "orbit": {
+     "place": "minas-morgul",
+     "distanceKm": 5.6,
+     "elevationDeg": 6,
+     "azimuthDeg": 203,
+     "fov": 48,
+     "aimKm": [
+      0.2,
+      -1.8
+     ],
+     "lift": 2.4
+    }
+   }
+  },
+  {
+   "id": "minas-tirith-detail",
+   "tod": 6.3,
+   "camera": {
+    "orbit": {
+     "place": "minas-tirith",
+     "distanceKm": 22,
+     "elevationDeg": 10,
+     "azimuthDeg": 140,
+     "fov": 24,
+     "aimKm": [
+      -1.5,
+      1
+     ],
+     "lift": 7.5
+    }
+   }
+  },
+  {
+   "id": "moria-detail",
+   "tod": 22.5,
+   "camera": {
+    "orbit": {
+     "place": "moria",
+     "distanceKm": 3.32,
+     "elevationDeg": 5,
+     "azimuthDeg": 270,
+     "fov": 35,
+     "lift": 0.6
+    }
+   }
+  },
+  {
+   "id": "mount-doom-detail",
+   "tod": 18.5,
+   "lookOverride": "mordor",
+   "camera": {
+    "orbit": {
+     "place": "mount-doom",
+     "distanceKm": 20,
+     "elevationDeg": -1.2,
+     "azimuthDeg": 166,
+     "fov": 46,
+     "aimKm": [
+      10,
+      -6
+     ],
+     "lift": 3
+    }
+   }
+  },
+  {
+   "id": "osgiliath-detail",
+   "tod": 9.5,
+   "camera": {
+    "orbit": {
+     "place": "osgiliath",
+     "distanceKm": 12.8,
+     "elevationDeg": 26,
+     "azimuthDeg": 20,
+     "fov": 26,
+     "aimKm": [
+      -0.6,
+      0.3
+     ],
+     "lift": 1.2
+    }
+   }
+  },
+  {
+   "id": "rauros-detail",
+   "tod": 15,
+   "camera": {
+    "orbit": {
+     "place": "rauros",
+     "distanceKm": 15.2,
+     "elevationDeg": 22,
+     "azimuthDeg": 195,
+     "fov": 38,
+     "aimKm": [
+      0.6,
+      1
+     ],
+     "lift": 5.5
+    }
+   }
+  },
+  {
+   "id": "rivendell-detail",
+   "tod": 16.3,
+   "camera": {
+    "orbit": {
+     "place": "rivendell",
+     "distanceKm": 3.8,
+     "elevationDeg": 11,
+     "azimuthDeg": 256,
+     "fov": 21,
+     "aimKm": [
+      2.4,
+      1.4
+     ],
+     "lift": 1
+    }
+   }
+  },
+  {
+   "id": "weathertop-detail",
+   "tod": 19.6,
+   "camera": {
+    "orbit": {
+     "place": "weathertop",
+     "distanceKm": 11.2,
+     "elevationDeg": -4,
+     "azimuthDeg": 150,
+     "fov": 12,
+     "lift": -0.4
+    }
+   }
+  },
+  {
+   "id": "hobbiton-doors",
+   "tod": 17.8,
+   "camera": {
+    "orbit": {
+     "place": "hobbiton",
+     "distanceKm": 1.4,
+     "elevationDeg": 8,
+     "azimuthDeg": 212,
+     "fov": 24,
+     "aimKm": [
+      -0.6,
+      0.3
+     ],
+     "lift": 0.08
+    }
+   }
+  },
+  {
+   "id": "hobbiton-bag-end",
+   "tod": 17.8,
+   "camera": {
+    "orbit": {
+     "place": "hobbiton",
+     "distanceKm": 0.8,
+     "elevationDeg": 9,
+     "azimuthDeg": 215,
+     "fov": 28,
+     "aimKm": [
+      -0.71,
+      0.5
+     ],
+     "lift": 0.12
+    }
+   }
+  }
+ ]
+}
