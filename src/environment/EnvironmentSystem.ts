@@ -250,6 +250,7 @@ export class EnvironmentSystem implements System {
         for (const m of [this.cloudLayer.deck, this.cloudLayer.cumulus]) if (m) m.visible = false;
       }
       orthoUniforms.haze.value = o.haze ?? ORTHO_DEFAULTS.haze;
+      orthoUniforms.clouds.value = o.clouds ? 1 : 0;
       gradeUniforms.vignette.value = 0;
       gradeUniforms.bloomStrength.value = 0;
       gradeUniforms.halation.value = 0;

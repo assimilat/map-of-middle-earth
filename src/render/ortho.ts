@@ -46,6 +46,8 @@ export const orthoUniforms = {
   reliefScale: uniform(1),
   /** aerial perspective amount */
   haze: uniform(0),
+  /** 1 = the cloud layers and the pall's ash are kept (OrthoState.clouds), 0 = a clear sky */
+  clouds: uniform(0),
 };
 
 /**

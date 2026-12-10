@@ -801,7 +801,9 @@ export class Atmosphere {
   /** T, S (see applySplit) and the optical depth τ of a ray. Must run inside a TSL Fn (valley-mist branch). */
   private terms(from: N, to: N, inScatter: boolean, explicitLod: boolean, fromCamera: boolean, midTap: boolean): { T: N; S: N; tau: N } {
     const reg = this.rayRegional(from, to, explicitLod, fromCamera, midTap);
-    const ash = this.rayDeck(from, to, explicitLod, fromCamera, fromCamera && midTap && ASH_MID_TAP);
+    const ashRay = this.rayDeck(from, to, explicitLod, fromCamera, fromCamera && midTap && ASH_MID_TAP);
+    // (ortho tiles: the pall's ash is a cloud — off with the clouds)
+    const ash = ORTHO.on ? ashRay.mul(orthoUniforms.clouds) : ashRay;
     const tauMist = this.mistDepth(from, to, this.valleyMist(to));
     const tau = this.opticalDepth(from, to, reg.a, float(0), ash).add(tauMist);
     const beta = inScatter ? env.extinction : vec3(1);
