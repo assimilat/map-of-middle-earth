@@ -46,6 +46,7 @@
     "film": "node --import tsx tools/capture/film.ts",
     "music": "node --import tsx tools/heavy.ts music --min-free-mb 1500 -- uv run --project tools/music python tools/music/run.py",
     "showcase": "node --import tsx tools/capture/showcase.ts",
+    "ortho": "node --import tsx tools/capture/ortho.ts",
     "host": "node --import tsx tools/host.ts",
     "models": "node --import tsx tools/blender/run.ts"
   },
