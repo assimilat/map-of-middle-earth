@@ -88,7 +88,9 @@ export async function loadWorld(dir: string): Promise<{ world: World; landmarks:
   const { World } = (await import(pathToFileURL(join(ROOT, 'src/world/World.ts')).href)) as typeof import('../../src/world/World.ts');
   const { landmarkStamps } = (await import(pathToFileURL(join(ROOT, 'src/landmarks/world.ts')).href)) as typeof import('../../src/landmarks/world.ts');
   const world = await World.load();
-  const landmarks = await loadLandmarks();
+  const { markerLandmarks } = (await import(pathToFileURL(join(ROOT, 'src/landmarks/markers.ts')).href)) as typeof import('../../src/landmarks/markers.ts');
+  // the hand-built landmarks plus the canon markers of the full frame (as the page's boot does)
+  const landmarks = [...(await loadLandmarks()), ...markerLandmarks(world)];
   const stamps = landmarkStamps(world, landmarks);
   world.heights.setStamps(stamps);
   return { world, landmarks, stamps };

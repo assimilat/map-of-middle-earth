@@ -138,6 +138,11 @@ export interface LandmarkDefinition {
    * frame presets enabling 'v2' (e.g. `full`) build, so the v1 preset keeps rendering the locked world
    */
   content?: string;
+  /**
+   * inline budget for GENERATED landmarks (canon markers, src/landmarks/markers.ts) that have no
+   * data/tour/shotlist.json entry; hand-built landmarks keep theirs in the shot list
+   */
+  budget?: { lod0Tris: number; lights: number };
   headingDeg?: number;
   /** fixed uniform DESIGN scale of the proxy/model (km multiplier) — never camera dependent; stamps are unscaled */
   scale?: number;

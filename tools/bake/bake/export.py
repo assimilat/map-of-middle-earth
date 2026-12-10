@@ -110,6 +110,14 @@ def export_all(cfg: Config, hy: dict, rivers: list[dict], vec: dict, reg: dict, 
             p = out / f"{name}.json"
             p.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
             files[name] = {"file": p.name, "count": len(data), "sha256": _sha(p)}
+        # canon markers (settlements, towers, ruins, beacons, crossings): only presets that build the 'v2' content
+        if "v2" in (cfg.world["frames"][cfg.preset].get("content") or []):
+            from .markers import bake_markers
+
+            p = out / "markers.json"
+            mk = bake_markers(cfg)
+            p.write_text(json.dumps(mk, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+            files["markers"] = {"file": p.name, "count": len(mk), "sha256": _sha(p)}
         # hydro geometry report (for validators, not a runtime asset): tools/check gates on it
         rep = hy["_extra"].get("report")
         if rep is not None:

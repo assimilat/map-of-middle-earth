@@ -34,7 +34,8 @@ export async function checkBookmarks(world: World, landmarks: LandmarkDefinition
   const out: CheckResult = { errors: [], warnings: [], info: [] };
   const doc = JSON.parse(readFileSync(join(ROOT, 'data/tour/shotlist.json'), 'utf8')) as ShotList;
   const places = JSON.parse(readFileSync(join(ROOT, 'data/world/places.json'), 'utf8')) as { wideShotPxTarget: { A: number; B: number } };
-  const ids = new Set(landmarks.map((d) => d.id));
+  // generated landmarks (canon markers: an inline `budget`, no bookmarks) have no shot-list entry
+  const ids = new Set(landmarks.filter((d) => !d.budget).map((d) => d.id));
 
   // ---- the shot-list document
   for (const id of ids) if (!doc.landmarks[id]) out.errors.push(`shotlist: landmark ${id} missing`);

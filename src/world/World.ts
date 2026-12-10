@@ -12,11 +12,13 @@ import looksJson from '../../data/world/looks.json';
 import { WorldSpec, type MaskFile } from './WorldSpec.ts';
 import { HeightField } from './HeightField.ts';
 import { contentEnabled } from './framePreset.ts';
+import type { MarkerRecord } from '../landmarks/markers.ts';
 
 export interface PlaceDef {
   id: string;
   name: string;
-  kind: 'landmark' | 'poi' | 'feature' | 'peak';
+  /** 'marker': a canon marker's synthetic place (src/landmarks/markers.ts; never in places.json) */
+  kind: 'landmark' | 'poi' | 'feature' | 'peak' | 'marker';
   tier?: 'A' | 'B';
   canonical: [number, number];
   src: string;
@@ -112,6 +114,9 @@ export class World {
     readonly terrainMask: DataTexture | null = null,
   ) {}
 
+  /** canon markers of the full frame (bake `markers.json`; empty unless the preset builds content 'v2') */
+  markers: MarkerRecord[] = [];
+
   static async load(onProgress?: (msg: string) => void): Promise<World> {
     onProgress?.('world manifest');
     const spec = await WorldSpec.load();
@@ -127,6 +132,7 @@ export class World {
       fetch(`/world/${m.lakes.file}`).then((r) => r.json() as Promise<LakePoly[]>),
       m.terrain ? fetchBin(m.terrain.file) : Promise.resolve(null),
     ]);
+    const markers = m.markers && contentEnabled('v2') ? ((await fetch(`/world/${m.markers.file}`).then((r) => r.json())) as MarkerRecord[]) : [];
     const mk = (f: MaskFile, buf: ArrayBuffer) => maskTexture(buf, f.width, f.height);
     const lookTex = new DataArrayTexture(new Uint8Array(look), m.look.tileWidth, m.look.tileHeight, m.look.layers);
     lookTex.format = RGBAFormat;
@@ -162,7 +168,9 @@ export class World {
     const regions = m.look.regions as LookRegion[];
     for (const r of regions) if (!(r in looksJson.regions)) throw new Error(`looks.json has no preset for region '${r}'`);
     const terrainMask = m.terrain && terrain ? mk(m.terrain, terrain) : null;
-    return new World(spec, heights, mk(m.water, water), mk(m.landcover, landcover), mk(m.forests, forests), lookTex, regions, places, rivers, lakes, terrainMask);
+    const world = new World(spec, heights, mk(m.water, water), mk(m.landcover, landcover), mk(m.forests, forests), lookTex, regions, places, rivers, lakes, terrainMask);
+    world.markers = markers;
+    return world;
   }
 
   place(id: string): Place {

@@ -16,6 +16,12 @@
     { "id": "full-umbar", "tod": 15.5, "camera": { "orbit": { "targetKm": [985, 125], "distanceKm": 260, "elevationDeg": 33, "azimuthDeg": 165, "fov": 35 } }, "note": "the haven of Umbar and Far Harad's coast" },
     { "id": "full-belfalas", "tod": 16.0, "camera": { "orbit": { "targetKm": [900, 455], "distanceKm": 360, "elevationDeg": 33, "azimuthDeg": 195, "fov": 35 } }, "note": "the Bay of Belfalas, Tolfalas and the coast of Dol Amroth" },
     { "id": "full-edge-south", "tod": 16.0, "camera": { "orbit": { "targetKm": [1400, 4], "distanceKm": 260, "elevationDeg": 14, "azimuthDeg": 180, "fov": 35 } }, "note": "the new south cut face across Far Harad (land to the edge)" },
-    { "id": "full-edge-east", "tod": 10.0, "camera": { "orbit": { "targetKm": [1996, 1200], "distanceKm": 260, "elevationDeg": 14, "azimuthDeg": 90, "fov": 35 } }, "note": "the new east cut face" }
+    { "id": "full-edge-east", "tod": 10.0, "camera": { "orbit": { "targetKm": [1996, 1200], "distanceKm": 260, "elevationDeg": 14, "azimuthDeg": 90, "fov": 35 } }, "note": "the new east cut face" },
+    { "id": "full-mk-beacons", "tod": 19.6, "camera": { "orbit": { "targetKm": [1060, 655], "distanceKm": 70, "elevationDeg": 14, "azimuthDeg": 200, "fov": 34 } }, "events": { "beacons": 1 }, "note": "canon markers: the beacons of Anórien lit along the White Mountains" },
+    { "id": "full-mk-amon-din", "tod": 19.6, "camera": { "orbit": { "targetKm": [1116.6, 641], "distanceKm": 5, "elevationDeg": 32, "azimuthDeg": 210, "fov": 30 } }, "events": { "beacons": 1 }, "note": "canon marker close: a beacon hill, lit" },
+    { "id": "full-mk-shire", "tod": 15.5, "camera": { "orbit": { "targetKm": [540, 1035], "distanceKm": 22, "elevationDeg": 32, "azimuthDeg": 160, "fov": 32 } }, "note": "canon markers: the Shire's towns and villages round Hobbiton" },
+    { "id": "full-mk-calembel", "tod": 16.0, "camera": { "orbit": { "targetKm": [932.7, 643], "distanceKm": 3.2, "elevationDeg": 28, "azimuthDeg": 200, "fov": 30 } }, "note": "canon marker close: a Gondor town (Calembel)" },
+    { "id": "full-mk-tharbad", "tod": 15.0, "camera": { "orbit": { "targetKm": [656.3, 901.1], "distanceKm": 4.5, "elevationDeg": 26, "azimuthDeg": 150, "fov": 30 } }, "note": "canon markers: Tharbad and its bridge over the Greyflood" },
+    { "id": "full-mk-umbar", "tod": 15.5, "camera": { "orbit": { "targetKm": [980.9, 116.5], "distanceKm": 5, "elevationDeg": 30, "azimuthDeg": 20, "fov": 30 } }, "note": "canon marker close: the haven of Umbar" }
   ]
 }

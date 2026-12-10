@@ -33,6 +33,8 @@ export interface BakedManifest {
     rivers: { file: string; count: number };
     lakes: { file: string; count: number };
     roads: { file: string; count: number };
+    /** canon markers (presets with content 'v2' only; src/landmarks/markers.ts) */
+    markers?: { file: string; count: number; sha256: string };
   };
   lakes: { key: string; level: number; areaKm2: number }[];
 }
