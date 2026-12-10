@@ -39,6 +39,25 @@
     { "id": "dale", "name": "Dale", "kind": "landmark", "tier": "B", "canonical": [1257.591, 1180.84], "src": "P", "displayOffsetKm": [-1, -22], "footprintKm": 4, "region": "wilderland" },
     { "id": "lake-town", "name": "Lake-town", "kind": "landmark", "tier": "A", "canonical": [1272.744, 1129.148], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 6, "region": "wilderland", "onRiver": true },
     { "id": "sea-of-rhun", "name": "Sea of Rhûn", "kind": "feature", "canonical": [1571.366, 879.627], "src": "G" },
-    { "id": "mouths-of-anduin", "name": "Mouths of Anduin", "kind": "feature", "canonical": [995.023, 485.706], "src": "L" }
+    { "id": "mouths-of-anduin", "name": "Mouths of Anduin", "kind": "feature", "canonical": [995.023, 485.706], "src": "L" },
+    { "id": "barrow-downs", "name": "Barrow-downs", "kind": "landmark", "tier": "B", "canonical": [591.4, 1021.0], "src": "L", "displayOffsetKm": [0, 0], "footprintKm": 6, "region": "eriador", "content": "v2" },
+    { "id": "brandy-hall", "name": "Brandy Hall", "kind": "landmark", "tier": "B", "canonical": [558.5, 1032.5], "src": "E", "displayOffsetKm": [0, 0], "footprintKm": 4, "region": "shire", "content": "v2" },
+    { "id": "last-bridge", "name": "The Last Bridge", "kind": "landmark", "tier": "B", "canonical": [771.0, 1047.0], "src": "G", "displayOffsetKm": [0, 0], "footprintKm": 3, "region": "eriador", "onRiver": true, "content": "v2" },
+    { "id": "sarn-ford", "name": "Sarn Ford", "kind": "landmark", "tier": "B", "canonical": [540.0, 960.0], "src": "G", "displayOffsetKm": [0, 0], "footprintKm": 3, "region": "eriador", "onRiver": true, "content": "v2" },
+    { "id": "tower-hills", "name": "Tower Hills", "kind": "landmark", "tier": "B", "canonical": [388.3, 1042.4], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 6, "region": "lindon", "content": "v2" },
+    { "id": "fornost", "name": "Fornost", "kind": "landmark", "tier": "B", "canonical": [608.3, 1125.2], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 6, "region": "eriador", "content": "v2" },
+    { "id": "annuminas", "name": "Annúminas", "kind": "landmark", "tier": "B", "canonical": [532.8, 1120.8], "src": "L", "displayOffsetKm": [0, 0], "footprintKm": 5, "region": "eriador", "content": "v2" },
+    { "id": "carn-dum", "name": "Carn Dûm", "kind": "landmark", "tier": "B", "canonical": [743.7, 1314.8], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 6, "region": "north", "content": "v2" },
+    { "id": "tharbad", "name": "Tharbad", "kind": "landmark", "tier": "B", "canonical": [656.3, 901.1], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 5, "region": "enedwaith", "onRiver": true, "content": "v2" },
+    { "id": "gundabad", "name": "Mount Gundabad", "kind": "landmark", "tier": "B", "canonical": [939.4, 1254.7], "src": "L", "displayOffsetKm": [0, 0], "footprintKm": 7, "region": "north", "content": "v2" },
+    { "id": "dunharrow", "name": "Dunharrow", "kind": "landmark", "tier": "B", "canonical": [862.5, 703.0], "src": "E", "displayOffsetKm": [0, 0], "footprintKm": 5, "region": "rohan", "content": "v2" },
+    { "id": "carrock", "name": "The Carrock", "kind": "landmark", "tier": "B", "canonical": [1038.1, 1087.5], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 6, "region": "wilderland", "onRiver": true, "content": "v2" },
+    { "id": "thranduils-halls", "name": "Thranduil's Halls", "kind": "landmark", "tier": "B", "canonical": [1228.1, 1152.6], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 5, "region": "mirkwood", "onRiver": true, "content": "v2" },
+    { "id": "goblin-gate", "name": "Goblin-town gate", "kind": "landmark", "tier": "B", "canonical": [1007.0, 1096.5], "src": "L", "displayOffsetKm": [0, 0], "footprintKm": 4, "region": "wilderland", "content": "v2" },
+    { "id": "erech", "name": "Erech", "kind": "landmark", "tier": "B", "canonical": [878.3, 680.0], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 4, "region": "gondor", "content": "v2" },
+    { "id": "pelargir", "name": "Pelargir", "kind": "landmark", "tier": "B", "canonical": [1076.3, 529.9], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 5, "region": "gondor", "onRiver": true, "content": "v2" },
+    { "id": "cair-andros", "name": "Cair Andros", "kind": "landmark", "tier": "B", "canonical": [1139.7, 659.8], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 5, "region": "gondor", "onRiver": true, "content": "v2" },
+    { "id": "dol-amroth", "name": "Dol Amroth", "kind": "landmark", "tier": "B", "canonical": [853.2, 533.9], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 6, "region": "gondor", "content": "v2" },
+    { "id": "umbar", "name": "Umbar", "kind": "landmark", "tier": "B", "canonical": [980.9, 116.5], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 6, "region": "umbar", "content": "v2" }
   ]
 }

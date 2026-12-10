@@ -16,6 +16,7 @@ import type { World } from '../../src/world/World.ts';
 import type { LandmarkDefinition } from '../../src/landmarks/types.ts';
 import type { CheckResult } from './world.ts';
 import { ROOT } from './baked.ts';
+import { contentEnabled } from '../../src/world/framePreset.ts';
 
 interface ShotListLandmark {
   segment: string | null;
@@ -24,6 +25,8 @@ interface ShotListLandmark {
   heroKm: number;
   contextKm: number | null;
   status?: 's2' | 's3';
+  /** content layer (absent = 'v1'): see world.json `frames` */
+  content?: string;
 }
 interface ShotList {
   segments: { id: string; seconds: number; landmarks: string[] }[];
@@ -39,7 +42,8 @@ export async function checkBookmarks(world: World, landmarks: LandmarkDefinition
 
   // ---- the shot-list document
   for (const id of ids) if (!doc.landmarks[id]) out.errors.push(`shotlist: landmark ${id} missing`);
-  for (const id of Object.keys(doc.landmarks)) if (!ids.has(id)) out.errors.push(`shotlist: ${id} is not a landmark`);
+  // entries of a content layer the frame preset does not build (`content: 'v2'`: the full preset's landmarks) are skipped
+  for (const id of Object.keys(doc.landmarks)) if (!ids.has(id) && contentEnabled(doc.landmarks[id].content)) out.errors.push(`shotlist: ${id} is not a landmark`);
   for (const s of doc.segments) for (const l of s.landmarks) if (!ids.has(l)) out.errors.push(`shotlist: segment ${s.id} names unknown landmark ${l}`);
   const seconds = doc.segments.reduce((a, s) => a + s.seconds, 0);
   if (seconds < 180 || seconds > 240) out.errors.push(`shotlist: film draft ${seconds} s outside 180–240 s`);
