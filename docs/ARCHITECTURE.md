@@ -161,6 +161,20 @@ Engine: Timeline.evaluate(t) → SceneState → systems.evaluate(frame) → HDR 
   courses, moss and dark soffits; thatch bands; wood boards with seams. Roughness / metalness follow the
   weathering AMOUNT (glossy paints keep their gloss), and the specular ambient takes F0 from the weathered
   paint. All cells are footprint-faded (`vis()`); `WEATHERING_ON` and the `W` constants live in families.ts.
+  Structure detail (2026-12): lichen / green damp on north-facing (world −Z) stone and timber walls
+  (`W.northMoss`), soot towards chimney tops (vertex shade), and the CC0 texture layer below.
+- **Structure textures (2026-12, structureTextures.ts + families.ts `structureTexture`)**: eight CC0 Poly Haven
+  sets (ashlar, rubble, basalt, plaster, timber, thatch, tiles, slate — `TEXTURE_LAYERS`, order checked at load)
+  fetched by `tools/refs/fetch-data.mjs` into `data/textures-src` (manifest + sha256, never committed) and packed
+  by `tools/textures/prep.mjs --only structures` into `public/textures/structures/detail-{256,512}.bin` (RG8
+  array: luminance-detail ratio + height; 256 in preview, 512 in review / final; credited in CREDITS.md). A 5th
+  vertex attribute `mat` u8×4 = layer + 1 (0 = none), tile size (/255 × `TILE_MAX_KM` 0.4 km), per-part
+  variation, reserved; `FamilyPreset.texture` picks the layer per family (`PartOpts.texture` / `textureKm`
+  override, `'none'` opts out; GLB statues pack 0). Walls sample it tri-planar in landmark-local km (pow-4
+  weights; one dominant-axis tap in preview), roof / thatch planes along the plane. The ratio multiplies the
+  paint (mean ≈ 1: the S3 palette holds), the height adds roughness in the joints and, in full tiers only, a
+  bump normal; the procedural courses / rows / boards fade to 15 % where a texture is present. Missing data
+  throws in review / final and warns in preview.
 
 ## Systems (registration order in src/app/boot.ts)
 1. `EnvironmentSystem(world)` (environment/) — time of day → keyframed daylight (by sun elevation), own TSL
@@ -393,6 +407,18 @@ realize their declarations.
   part-group extent (≥ 8 % of the bbox diagonal → LOD2, ≥ 2 % → LOD1; nested composites join the
   outermost group; LOD1/2 regenerate with ½ / ¼ segments; a level identical to the previous one reuses
   its geometry). Seating helpers sink parts 0.02 km and record contacts (centre, lowest and uphill corners).
+- **Terrain cuts (2026-12, kit `cut()`, records.ts `CutRecord`, terrain/cuts.ts):** a landmark may excavate
+  the terrain: an oriented trapezoid (half width at the back / front, depth back and front of `at`, floor Y)
+  inside which the terrain fragments above the floor are discarded (`TerrainSystem.setCuts` → `material.maskNode`,
+  honoured by the shadow pass; per-landmark bbox test first). The kit's `ground()` and the AO bake see the cut
+  floor (`cutFloorAt`), so parts seat on it. Hobbiton's holes use it: the hill's own turf runs over each hole,
+  a dry-stone front with a recessed round door and deep-set round windows stands at the back of the dug
+  garden between retaining walls.
+- **House detail (2026-12, LOD0 only; new options, nothing renamed):** chamfered wall corners (`chamfer`),
+  `openings` (window panes under lintels on both long sides and a door on +z, lights on the pane slots; off with
+  `openings: false`, skipped under 0.02 km walls), a thatch ridge roll and eave thickness, chimneys with a cap
+  course and soot; wallPath box merlons get a coping course (`CrenelOpts.coping`). Packed indices are 16-bit
+  whenever a geometry's vertices fit.
 - **Vertex AO** (ao.ts): absolute 0.025 km voxels (coarser only past 2.5 M cells), 6 cosine Halton rays ×
   16 steps starting 1.5 voxels out, exact terrain height test (weight 0.5), per-family floors; structure
   geometry only; ≈ 0.3 s for all 24 landmarks at boot.

@@ -62,6 +62,22 @@ on 2026-10-06: https://youtu.be/kRuPq4GjhGc, linked from the README's top poster
   before judging code. How a V2 starts: under "V2 candidates".
 - **Accepted for V1:** the residuals under "V2 candidates" (no world-building unless the user asks).
 
+## Structure detail (2026-12-10, branch `feature/structure-detail`) — a V2 look change on the owner's request
+The owner's brief: the structures were blocky, untextured or poorly textured, and the Shire read as a hill
+with doors stuck on it. A deliberate look change of the locked world: `lock-v1` is not rewritten (it now
+fails by design); a `lock-v2` is written once the owner accepts the look. Done:
+- **Hobbit holes dug into the Hill:** a terrain-cut primitive (kit `cut()`, `terrain/cuts.ts`) excavates each
+  hole's garden; the Hill's own turf continues over the hole; a dry-stone front with a round painted door
+  recessed in a deep timber / voussoir surround (brass knob in the exact middle), deep-set round windows (Bag
+  End's best rooms on the left), retaining walls either side, doorstep, flagged path; some doors stand open
+  onto a dark tunnel; Bag End lower on the Hill under its oak.
+- **CC0 structure textures** (eight Poly Haven sets; tri-planar, bump in full tiers), lichen on north walls,
+  sooted chimneys, house openings / chamfers / thatch ridge, merlon coping (ARCHITECTURE: Materials, Landmarks).
+- **Budgets:** bree 24k, lake-town 50k, minas-tirith 170k, hobbiton 45k LOD0 tris; geometry 46 MB of 48
+  (16-bit indices).
+- **QA:** `data/qa/shots.d/structures.json` (set `structures`): every landmark at 0.4× its -close bookmark plus
+  two hobbit-hole close-ups.
+
 ## S6 log (2026-10-05 → 06) — final render and release
 - **Inspection (read-only workflow):** agents audited release completeness, tracked-file hygiene and the local
   disk / host inventory without changing project files: the repo is lean (no dead tracked code, no doc path to a

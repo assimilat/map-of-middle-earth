@@ -420,15 +420,15 @@
    "camera": {
     "orbit": {
      "place": "hobbiton",
-     "distanceKm": 0.8,
+     "distanceKm": 0.7,
      "elevationDeg": 9,
      "azimuthDeg": 215,
      "fov": 28,
      "aimKm": [
-      -0.71,
-      0.5
+      -0.78,
+      0.41
      ],
-     "lift": 0.12
+     "lift": 0.06
     }
    }
   }
