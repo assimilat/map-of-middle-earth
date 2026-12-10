@@ -1,6 +1,6 @@
 import { Euler, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three/webgpu';
 import { hash32, rand } from '../../core/rng.ts';
-import { FAMILY, NOISE, aoFloor, familyKey, familyVertex, paintLinear, type FamilyId, type GlowOverride, type MaterialKey } from '../../materials/families.ts';
+import { FAMILY, NOISE, TEXTURE_LAYERS, aoFloor, familyKey, familyMat, familyVertex, paintLinear, type FamilyId, type GlowOverride, type MaterialKey, type TextureLayer } from '../../materials/families.ts';
 import { lightExtras, type LightExtras, type LightGate, type LightKind, type LodGeometry, type TreeKind, type V2, type V3 } from '../records.ts';
 import { Geo, area2, boxGeo, cross3, face, icoGeo, latheGeo, noise3, packGeometry, prismGeo, sub3, type PackItem } from './geom.ts';
 
@@ -42,6 +42,13 @@ export interface PartOpts {
   seat?: boolean | 'min' | 'mean';
   /** glow families only: strength / gate / flicker overrides of the preset */
   glow?: GlowOverride;
+  /**
+   * CC0 texture layer of the part (default: the family's — stone → ashlar, weathered → rubble, darkStone →
+   * basalt, plaster, wood → timber, thatch, roofTile → tiles, slate; 'none' = procedural only)
+   */
+  texture?: TextureLayer | 'none';
+  /** tile size of the texture in local km (default: the layer's TEXTURE_TILE_KM) */
+  textureKm?: number;
 }
 
 /** Window lights on a wall rectangle (records only — EmissionSystem draws them). */
@@ -135,6 +142,15 @@ export interface HouseOpts extends PartOpts {
   windows?: WindowOpts & { sides?: 1 | 2 };
   /** a stone chimney on the roof */
   chimney?: boolean;
+  /**
+   * S6+ structure detail (LOD0): window openings — a dark pane set under a stone lintel on a sill, in rows
+   * along the long sides (the `windows` lights sit on the panes) — and a door with its lintel in the
+   * middle of the +z side. Default on for plaster / stone / timber walls; `false` = plain walls (tents,
+   * sheds). `count` = openings per long side (default from the wall length), `door` false = none.
+   */
+  openings?: false | { count?: number; door?: boolean; color?: number; frame?: number };
+  /** chamfer of the vertical wall corners, km (default 4 % of the smaller side; 0 = sharp box corners) */
+  chamfer?: number;
 }
 
 export type TowerRoof = 'cone' | 'spire' | 'crenel' | 'dome' | 'none';
@@ -290,6 +306,8 @@ interface Part {
   /** paint at LOD >= 1 (a house column taking its terrace bank's paint) */
   paintCoarse?: [number, number, number];
   surf: [number, number, number, number];
+  /** texture layer / tile / variation bytes (families.ts familyMat) */
+  mat: [number, number, number, number];
   h: number;
   aoMin: number;
 }
@@ -420,6 +438,7 @@ export class ProxyKit {
       cap: x.cap ?? 2,
       paint: paintLinear(fam, o.color, o.shade ?? 1, o.tint),
       surf: fv.surf,
+      mat: familyMat(fam, o.texture, o.textureKm, Math.floor(this.q(this.part, 0x7e) * 256)),
       h: x.h ?? Math.max(1e-3, b.max[1] - b.min[1]),
       aoMin: aoFloor(fam),
     };
@@ -435,8 +454,12 @@ export class ProxyKit {
    */
   private tagRoof(part: Part, fam: FamilyId): Part {
     const cls = FAMILY[fam].noise;
-    if (part.key === 'structure' && (cls === NOISE.stone || cls === NOISE.wood || cls === NOISE.roof))
+    if (part.key === 'structure' && (cls === NOISE.stone || cls === NOISE.wood || cls === NOISE.roof)) {
       part.surf = [part.surf[0], part.surf[1], part.surf[2], NOISE.roof * 32 + (part.surf[3] % 32)];
+      // a masonry-textured roof (Lake-town's darkStone roofs, stone cones) is slated; timber stays shingles
+      const l = part.mat[0] ? TEXTURE_LAYERS[part.mat[0] - 1] : undefined;
+      if (l === 'ashlar' || l === 'rubble' || l === 'basalt') part.mat = familyMat('slate', 'slate', undefined, part.mat[2]);
+    }
     return part;
   }
 
@@ -884,23 +907,114 @@ export class ProxyKit {
         },
         bottom: false,
       });
-    const wp = this.addPart(walls, (dd) => (dd < 1 && seat ? column() : boxGeo(w, h, d, false)), m, paint, { detailed: !!seat });
+    // LOD0: chamfered vertical corners (the box read softened, a corner reads as a dressed quoin edge)
+    const ch = Math.min(o.chamfer ?? Math.min(w, d) * 0.04, Math.min(w, d) * 0.3);
+    const body = (): Geo =>
+      ch > 1e-5
+        ? prismGeo(
+            [
+              [-w / 2 + ch, -d / 2],
+              [w / 2 - ch, -d / 2],
+              [w / 2, -d / 2 + ch],
+              [w / 2, d / 2 - ch],
+              [w / 2 - ch, d / 2],
+              [-w / 2 + ch, d / 2],
+              [-w / 2, d / 2 - ch],
+              [-w / 2, -d / 2 + ch],
+            ],
+            h,
+            { bottom: false },
+          )
+        : boxGeo(w, h, d, false);
+    const wp = this.addPart(walls, (dd) => (dd < 1 ? (seat ? column() : boxGeo(w, h, d, false)) : body()), m, paint, { detailed: true });
     if (seat && o.bank) wp.paintCoarse = paintLinear(o.bank.fam ?? 'foliage', o.bank.color, o.bank.shade ?? 1);
     this.roof(walls, roof, w, d, h, o, m, common);
     if (o.chimney) {
       const cw = Math.min(w, d) * 0.14;
       const rise = this.roofRise(o.roof ?? 'gable', w, d, o);
-      this.addPart('weathered', () => boxGeo(cw, h * 0.2 + rise * 0.95, cw).translate(w * 0.28, h * 0.8, d * 0.12), m, { ...common, shade: 0.8 }, { cap: 0 });
+      const ch2 = h * 0.2 + rise * 0.95;
+      // soot: the stack darkens towards its top; a cap course a little proud
+      this.addPart(
+        'weathered',
+        () => {
+          const g = boxGeo(cw, ch2, cw);
+          for (let v = 0; v < g.vertexCount; v++) if (g.p[v * 3 + 1] > ch2 * 0.6) g.shade(v, 0.62);
+          g.append(boxGeo(cw * 1.25, cw * 0.18, cw * 1.25).translate(0, ch2, 0));
+          return g.translate(w * 0.28, h * 0.8, d * 0.12);
+        },
+        m,
+        { ...common, shade: 0.8 },
+        { cap: 0 },
+      );
+    }
+    const op = o.openings === false || !(['plaster', 'stone', 'weathered', 'wood', 'darkStone'] as FamilyId[]).includes(walls) ? null : (o.openings ?? {});
+    // window openings on the long sides (rows of panes under lintels; the lights sit on them)
+    const slots: { x: number; y: number; z: number; side: number }[] = [];
+    if (op && h >= 0.02) {
+      // (lean geometry: a pane is one quad a hair proud of the wall, lintels open-backed two-face slabs)
+      const per = op.count ?? Math.max(1, Math.min(2, Math.round(w / (h * 1.4))));
+      const ww = Math.min(h * 0.2, (w / per) * 0.38);
+      const wh = Math.min(ww * 1.45, h * 0.42);
+      const y = h * 0.55;
+      const pane = op.color ?? 0x15120f;
+      const frame = op.frame;
+      const dw = Math.min(ww * 1.25, w * 0.3);
+      const doorOn = op.door !== false && w > dw * 2.4;
+      const g0 = new Geo();
+      const gF = new Geo();
+      const quad = (x: number, y0: number, ww2: number, hh: number, z: number, side: number) => face(g0, [[x - ww2 / 2, y0, z], [x + ww2 / 2, y0, z], [x + ww2 / 2, y0 + hh, z], [x - ww2 / 2, y0 + hh, z]], [0, 0, side]);
+      const slab = (x: number, y0: number, sw: number, sh: number, depth: number, z: number, side: number, under = true) => {
+        const zo = z + side * depth;
+        const x0 = x - sw / 2;
+        const x1 = x + sw / 2;
+        face(gF, [[x0, y0, zo], [x1, y0, zo], [x1, y0 + sh, zo], [x0, y0 + sh, zo]], [0, 0, side]);
+        face(gF, [[x0, y0 + sh, z], [x1, y0 + sh, z], [x1, y0 + sh, zo], [x0, y0 + sh, zo]], [0, 1, 0]);
+        if (under) face(gF, [[x0, y0, z], [x1, y0, z], [x1, y0, zo], [x0, y0, zo]], [0, -1, 0]);
+      };
+      for (const side of [1, -1]) {
+        const z = (side * d) / 2;
+        for (let i = 0; i < per; i++) {
+          const x = -w / 2 + ((i + 0.5) * w) / per;
+          // (leave the door's place free in the middle of the +z side)
+          if (doorOn && side > 0 && Math.abs(x) < dw * 0.9 + ww * 0.6) continue;
+          quad(x, y - wh / 2, ww, wh, z + side * 0.0012, side);
+          slab(x, y + wh / 2, ww * 1.35, wh * 0.16, 0.004, z, side, false);
+          slots.push({ x, y, z: z + side * 0.004, side });
+        }
+      }
+      if (doorOn) {
+        const dh = Math.min(h * 0.62, dw * 2.1);
+        quad(0, 0, dw, dh, d / 2 + 0.0014, 1);
+        slab(0, dh, dw * 1.4, dh * 0.12, 0.004, d / 2, 1);
+      }
+      if (g0.vertexCount) {
+        this.addPart('wood', () => g0.clone(), m, { ...common, color: pane, texture: 'none' }, { cap: 0 });
+        this.addPart(walls === 'wood' ? 'wood' : 'stone', () => gF.clone(), m, { ...common, color: frame ?? (walls === 'wood' ? 0x3e3022 : 0xb5ad9c), shade: frame ? 1 : 0.95 }, { cap: 0 });
+      }
     }
     if (o.windows) {
       const wo = o.windows;
       const sides = wo.sides ?? 2;
-      for (let sd = 0; sd < sides; sd++) {
-        const zs = sd === 0 ? d / 2 : -d / 2;
-        const [cx, cz] = loc(0, zs);
-        const nrm: V3 = [Math.sin(yaw) * (zs > 0 ? 1 : -1), 0, Math.cos(yaw) * (zs > 0 ? 1 : -1)];
-        this.windowsFor(hash32(p, 17 + sd), { at: [cx, base + h * 0.55, cz], w: w * 0.7, h: h * 0.3, normal: nrm }, { count: 2, ...wo });
-      }
+      if (slots.length) {
+        // the lights on the panes: `count` per lit side (default 2), the lit fraction as before
+        for (let sd = 0; sd < sides; sd++) {
+          const side = sd === 0 ? 1 : -1;
+          const mine = slots.filter((q) => q.side === side);
+          const n = Math.min(mine.length, wo.count ?? 2);
+          for (let i = 0; i < n; i++) {
+            const q = mine[Math.floor(((i + 0.5) * mine.length) / n)];
+            if (this.q(p, 200 + sd * 16 + i) >= (wo.on ?? 0.7)) continue;
+            const [lx, lz] = loc(q.x, q.z);
+            this.lights.push({ at: [lx, base + q.y, lz], color: wo.color ?? 0xe2a452, intensity: wo.intensity ?? 1, radius: wo.size ?? 0.012, kind: wo.kind ?? 'window', flicker: 0 });
+          }
+        }
+      } else
+        for (let sd = 0; sd < sides; sd++) {
+          const zs = sd === 0 ? d / 2 : -d / 2;
+          const [cx, cz] = loc(0, zs);
+          const nrm: V3 = [Math.sin(yaw) * (zs > 0 ? 1 : -1), 0, Math.cos(yaw) * (zs > 0 ? 1 : -1)];
+          this.windowsFor(hash32(p, 17 + sd), { at: [cx, base + h * 0.55, cz], w: w * 0.7, h: h * 0.3, normal: nrm }, { count: 2, ...wo });
+        }
     }
     this.close();
     return this;
@@ -995,7 +1109,8 @@ export class ProxyKit {
     const kind = o.roof ?? 'gable';
     const pitch = (o.pitch ?? 42) * DEG;
     const ov = o.overhang ?? Math.min(w, d) * 0.08;
-    const t = Math.max(0.002, Math.min(w, d) * 0.04); // eave (fascia) thickness
+    // eave (fascia) thickness; thatch is thick — its eaves show a deep cut edge (S6+)
+    const t = fam === 'thatch' ? Math.max(0.004, Math.min(w, d) * 0.04, ov * 0.45) : Math.max(0.002, Math.min(w, d) * 0.04);
     const rp: PartOpts = { ...common, color: o.roofColor, shade: o.roofShade, grain: o.roofGrain };
     const gp: PartOpts = { ...common, color: o.gableFam ? undefined : o.color, shade: o.shade, tint: o.gableFam ? undefined : o.tint };
     const gf = o.gableFam ?? walls;
@@ -1040,9 +1155,18 @@ export class ProxyKit {
           gp,
           { cap: 0 },
         );
-        if (o.ridge) {
-          const rs = o.ridge.size ?? Math.max(0.004, d * 0.08);
-          this.addPart(o.ridge.fam ?? fam, () => boxGeo(2 * W, rs, rs * 1.5).translate(0, R - rs * 0.4, 0), m, { ...common, color: o.ridge.color ?? o.roofColor, shade: o.ridge.color === undefined ? 0.75 : 1 }, { cap: 0 });
+        // (S6+: thatch gets its ridge roll by default — a rounded roll, not a plank)
+        const ridge = o.ridge ?? (fam === 'thatch' ? {} : undefined);
+        if (ridge) {
+          const rs = ridge.size ?? Math.max(0.004, d * 0.08);
+          const roll = fam === 'thatch' && (ridge.fam ?? fam) === 'thatch';
+          this.addPart(
+            ridge.fam ?? fam,
+            (dd) => (roll ? latheGeo([[0, -W], [rs * 0.75, -W], [rs * 0.75, W], [0, W]], { seg: Math.max(6, Math.round(10 * dd)) }).transform(new Matrix4().makeRotationZ(Math.PI / 2)).translate(0, R - rs * 0.25, 0) : boxGeo(2 * W, rs, rs * 1.5).translate(0, R - rs * 0.4, 0)),
+            m,
+            { ...common, color: ridge.color ?? o.roofColor, shade: ridge.color === undefined ? 0.75 : 1 },
+            { cap: 0, detailed: roll },
+          );
         }
         if (o.gableBoards) {
           const gb = o.gableBoards;
@@ -1890,7 +2014,6 @@ export class ProxyKit {
 
   // ---------------------------------------------------------------- records
 
-  /** A point light (local km). Gate defaults by kind (records.ts DEFAULT_GATE). */
   /**
    * Record a terrain cut (see KitCut): the terrain is not drawn inside the footprint above `floor` (local
    * y). The landmark must close the hole with its own geometry (floor, walls, back face), and keep the
@@ -1911,6 +2034,7 @@ export class ProxyKit {
     return this;
   }
 
+  /** A point light (local km). Gate defaults by kind (records.ts DEFAULT_GATE). */
   light(at: V3, o: LightOpts = {}): this {
     this.lights.push({ at, color: o.color ?? 0xffb060, intensity: o.intensity ?? 1, radius: o.radius ?? 0.02, kind: o.kind ?? 'lamp', gate: o.gate, flicker: o.flicker ?? 0, ...lightExtras(o) });
     return this;
@@ -2035,7 +2159,7 @@ export class ProxyKit {
           if (p.m) geo.transform(p.m);
         }
         const list = byKey.get(p.key) ?? [];
-        list.push({ geo, paint: L > 0 && p.paintCoarse ? p.paintCoarse : p.paint, surf: p.surf, h: p.h, aoMin: p.aoMin });
+        list.push({ geo, paint: L > 0 && p.paintCoarse ? p.paintCoarse : p.paint, surf: p.surf, mat: p.mat, h: p.h, aoMin: p.aoMin });
         byKey.set(p.key, list);
       }
       const lod: LodGeometry = new Map();
