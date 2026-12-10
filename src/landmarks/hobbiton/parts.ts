@@ -436,7 +436,9 @@ export function hobbitHole(k: ProxyKit, o: HoleOpts): Hole {
   // hump behind the front makes up the cover (gentle ground near the Hill's crown)
   const need = r * 2.3 + 0.012;
   let t = 0.04;
-  const rise = (tt: number) => Math.min(...[-hwB, 0, hwB].map((u) => k.ground(...P(u, -tt)))) - ty;
+  // (measured over the door: on the round Hill the front's ends fall away along the contour, and the
+  // front's top follows the hillside there, never lower than the windows' cover)
+  const rise = (tt: number) => Math.min(...[-r * 1.3, 0, r * 1.3].map((u) => k.ground(...P(u, -tt)))) - ty;
   while (t < 0.24 && rise(t) < need) t += 0.01;
   const short = Math.max(0, need - rise(t));
   const A = P(0, -t); // the front's centre at floor level
@@ -479,7 +481,7 @@ export function hobbitHole(k: ProxyKit, o: HoleOpts): Hole {
   for (let i = 0; i <= m; i++) {
     const u = -hwB - thick * 0.5 + ((2 * hwB + thick) * i) / m;
     const [x, z] = P(u, -t - 0.008);
-    topOl.push([u, -(Math.max(k.ground(x, z), fy + surround + 0.004) + 0.005 - y0)]);
+    topOl.push([u, -(Math.max(k.ground(x, z), Math.abs(u) < surround + 0.01 ? fy + surround + 0.004 : wy + rw * 1.3 + 0.008) + 0.005 - y0)]);
   }
   const faceOl: V2[] = [[-hwB - thick * 0.5, 0.003], [hwB + thick * 0.5, 0.003], ...topOl.reverse()];
   const holes = [circle(0, fy - y0, surround - 0.001, 16), ...winU.map((u) => circle(u, wy - y0, rw * 1.28 - 0.001, 10))];

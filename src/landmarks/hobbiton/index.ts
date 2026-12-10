@@ -539,7 +539,7 @@ function buildBywater(k: ProxyKit): void {
 /** the Party Field: a pointed canvas marquee and lanterns by the Party Tree, hedged along its south side */
 function buildPartyField(k: ProxyKit): void {
   const [px, pz] = PARTY_FIELD;
-  k.house('plaster', 'plaster', 0.15, 0.09, 0.018, { at: [px - 0.25, 0, pz + 0.18], rot: [0, 20, 0], pitch: 58, overhang: 0.008, color: 0xeee6d2, roofColor: 0xf2ead8, ridge: { fam: 'plaster', color: 0xfaf6ec, size: 0.012 }, gableFam: 'plaster', dig: 0.1, plinthColor: 0x5d7a2c });
+  k.house('plaster', 'plaster', 0.15, 0.09, 0.018, { at: [px - 0.25, 0, pz + 0.18], rot: [0, 20, 0], openings: false, chamfer: 0, pitch: 58, overhang: 0.008, color: 0xeee6d2, roofColor: 0xf2ead8, ridge: { fam: 'plaster', color: 0xfaf6ec, size: 0.012 }, gableFam: 'plaster', dig: 0.1, plinthColor: 0x5d7a2c });
   const lamps: V2[] = [
     [px - 0.05, pz - 0.2],
     [px + 0.3, pz + 0.15],
