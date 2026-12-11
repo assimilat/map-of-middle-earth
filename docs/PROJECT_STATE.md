@@ -43,6 +43,12 @@ on 2026-10-06: https://youtu.be/kRuPq4GjhGc, linked from the README's top poster
 fresh bake reproduced every derived tile byte for byte. Mordor and the Dagorlad read dark from above: that is
 the locked ground palette, not haze or ash (checked with haze 0). Linux capture recipe: Architecture →
 Capture & QA. Tiles are third-party-derived: local only, never committed.
+Full frame (`MOME_FRAME=full`, 256 top tiles, same settings). 2026-12-10: the map ground look (`--look map`,
+`data/world/looks-ortho.json`, ortho only) replaces the V1 Mordor charcoal for the map render. Mordor is still the
+darkest ground, now grey-brown ash with a black cinder field round Orodruin. The Dagorlad is a stony grey-beige plain,
+the Brown Lands withered brown grass and Nurn a dull olive. Dagorlad and Nurn are feature-bound (ecotone < 0.35)
+and the Brown Lands narrower (0.45), so no colour crosses the Ephel Dúath or the Ered Lithui. 44 of 256 tiles
+changed against the V1 look (the Mordor quarter; a few others by a handful of pixels from the full-frame places).
 
 ## Static world locked for V1 (S4.5)
 - **Lock:** `data/qa/lock-v1.json` = pixel sha256 of the 12 `lock-v1` sentinels (overviews day / night, shire,

@@ -531,6 +531,11 @@ realize their declarations.
   = the vertical air column × `--haze`; `--vertical` sets the relief (terrain shading-normal slope and shadow
   heights scale by vertical / exaggeration; geometry stays). The slab, emission sprites and effects sit on a
   layer the ortho camera does not see. Terrain: one CDLOD level for the tile rect (`selectRect`), no morph.
+  Ground look: `--look <name>` (default `map`; `none` = looks.json) selects a named override from
+  `data/world/looks-ortho.json` (partial region `ground` merged over looks.json, `?ortho=1&look=<name>`,
+  `setGroundLookOverride` in `src/materials/looks.ts`, set by boot only in ortho mode): the map look lifts the
+  Mordor / Dagorlad / Brown Lands / Nurn grounds and makes their borders feature-bound, so seen from above they do
+  not merge into one dark stain. Stills and the film never read it (the V1 look and lock are unchanged).
   Output is derived from third-party GIS data: local only.
 - Linux captures: Chrome hands WebGPU a hardware adapter only with Dawn on Vulkan and a real X display, so on
   Linux the capture browser runs headed in a private Xvfb (`tools/capture/browser.ts`; MOME_XVFB=0 or
