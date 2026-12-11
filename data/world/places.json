@@ -58,6 +58,6 @@
     { "id": "pelargir", "name": "Pelargir", "kind": "landmark", "tier": "B", "canonical": [1076.3, 529.9], "src": "P", "displayOffsetKm": [1.0, 0.4], "footprintKm": 5, "region": "gondor", "onRiver": true, "content": "v2" },
     { "id": "cair-andros", "name": "Cair Andros", "kind": "landmark", "tier": "B", "canonical": [1139.7, 659.8], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 5, "region": "gondor", "onRiver": true, "content": "v2" },
     { "id": "dol-amroth", "name": "Dol Amroth", "kind": "landmark", "tier": "B", "canonical": [853.2, 533.9], "src": "P", "displayOffsetKm": [-5.2, 2.1], "footprintKm": 6, "region": "gondor", "content": "v2" },
-    { "id": "umbar", "name": "Umbar", "kind": "landmark", "tier": "B", "canonical": [980.9, 116.5], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 6, "region": "umbar", "content": "v2" }
+    { "id": "umbar", "name": "Umbar", "kind": "landmark", "tier": "B", "canonical": [980.9, 116.5], "src": "P", "displayOffsetKm": [-1.9, 2.8], "footprintKm": 6, "region": "umbar", "content": "v2" }
   ]
 }
