@@ -42,7 +42,7 @@
     { "id": "mouths-of-anduin", "name": "Mouths of Anduin", "kind": "feature", "canonical": [995.023, 485.706], "src": "L" },
     { "id": "barrow-downs", "name": "Barrow-downs", "kind": "landmark", "tier": "B", "canonical": [591.4, 1021.0], "src": "L", "displayOffsetKm": [0, 0], "footprintKm": 6, "region": "eriador", "content": "v2" },
     { "id": "brandy-hall", "name": "Brandy Hall", "kind": "landmark", "tier": "B", "canonical": [558.5, 1032.5], "src": "E", "displayOffsetKm": [0, 0], "footprintKm": 4, "region": "shire", "content": "v2" },
-    { "id": "last-bridge", "name": "The Last Bridge", "kind": "landmark", "tier": "B", "canonical": [771.0, 1047.0], "src": "G", "displayOffsetKm": [0, 0], "footprintKm": 3, "region": "eriador", "onRiver": true, "content": "v2" },
+    { "id": "last-bridge", "name": "The Last Bridge", "kind": "landmark", "tier": "B", "canonical": [771.0, 1047.0], "src": "G", "displayOffsetKm": [0.24, -0.05], "footprintKm": 3, "region": "eriador", "onRiver": true, "content": "v2" },
     { "id": "sarn-ford", "name": "Sarn Ford", "kind": "landmark", "tier": "B", "canonical": [540.0, 960.0], "src": "G", "displayOffsetKm": [0, 0], "footprintKm": 3, "region": "eriador", "onRiver": true, "content": "v2" },
     { "id": "tower-hills", "name": "Tower Hills", "kind": "landmark", "tier": "B", "canonical": [388.3, 1042.4], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 6, "region": "lindon", "content": "v2" },
     { "id": "fornost", "name": "Fornost", "kind": "landmark", "tier": "B", "canonical": [608.3, 1125.2], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 6, "region": "eriador", "content": "v2" },
