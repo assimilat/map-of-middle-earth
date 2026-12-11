@@ -36,6 +36,39 @@ on 2026-10-06: https://youtu.be/kRuPq4GjhGc, linked from the README's top poster
   FFmpeg 8.x full build on PATH (or `MOME_FFMPEG` / `MOME_FFPROBE`) and ≈ 5 GB of ProRes chunks + 5 GB master +
   ≈ 0.5 GB mp4 of free disk, plus a temporary concat copy of the chunks while assembling.
 
+## Full Middle-earth — frame presets and content v2 (2026-12-10, branch `feature/full-middle-earth`)
+A V2 candidate prepared as an upstream PR (Linux host, not the author's laptop). The V1 world is untouched: the
+`v1` frame preset stays the default and bakes / renders exactly as before (bake digests and file hashes
+identical; lock-v1 sentinels compared before / after on this host).
+- **Frame presets** (`data/world/world.json` `frames`, `MOME_FRAME=<preset>` for bake, tools and the page):
+  `v1` (default, x 100–1700, y 440–1400 km) and `full` (x 0–1996, y 4–2000: Forodwaith and the Ice Bay of
+  Forochel to Harad and Umbar, the western sea margin to the east beyond the Sea of Rhûn) baked into
+  `data/baked-full` (4990² heightfield at the V1 pitch of 0.4 km/px, ≈ 1.4 GB vs 0.55 GB). Shared `originKm`
+  and `demAnchor` keep the V1 area identical inside the larger frame.
+- **Content layers:** landmarks, places, regions and markers carry `content` (absent = `v1`); a preset builds
+  only its layers, so nothing tagged `v2` can reach the locked film or the lock-v1 sentinels.
+- **New regions + looks** (forodwaith, forochel, northeast, far-harad, umbar, khand), per-preset sea artefacts.
+- **Canon markers:** `markers.json` from the ME-GIS canon point layers (ORIGIN = '' only, never MERP), realized
+  as small generated kit landmarks (towns, cities, fortresses, towers, ruins, bridges / fords on the canon
+  roads, the beacons of Anórien on the `beacons` event). Canon roads were already in the landcover bake.
+- **19 landmarks (content v2, TS kit only, designed from the book text, never film / illustration designs):**
+  Barrow-downs, Brandy Hall, the Last Bridge, Sarn Ford, the Tower Hills, Fornost, Annúminas, Tharbad, Carn
+  Dûm, Mount Gundabad, the Goblin-gate, the Carrock and Beorn's house, Thranduil's Halls, Dunharrow, Erech,
+  Cair Andros, Pelargir, Dol Amroth, Umbar (shot list `role: full-preset`, one `<id>-close` bookmark each;
+  `pelargir/ship.ts` is the shared ship helper of the three havens). Amon Hen / Amon Lhaw were already part of
+  Rauros. QA: `MOME_FRAME=full pnpm qa --set full` (areas) and `--only <id>-close,…` (landmarks).
+- **Gates:** `MOME_FRAME=full pnpm check` and the default (v1) `pnpm check` both pass; preview perf on this host
+  (RTX A3000, noisy shared host): JS heap 352 MB (v1) → 728 MB (full), boot 39 → 28 s, frame medians 41–89 vs
+  44–56 ms — within noise; the full bake is ≈ 1.4 GB on disk (v1 0.55 GB).
+- **Open:** Gundabad's gate is tiny at its 24 km hero distance (the stamped peak still reads as a cone);
+  Dol Amroth stands on a steep ridge (the canon point is in the Dor-en-Ernil hills), so its town is a few
+  terraces; Carn Dûm's crag shows smooth stripes; Fornost's dike reads as a low wall; Thranduil's bridge is a
+  long viaduct across the whole valley floor; a few contact-burial warnings (houses on slopes) remain. The
+  full preset needs more VRAM than v1: on a 6 GB card shared with other GPU jobs, some capture batches come
+  out black (VK_ERROR_OUT_OF_DEVICE_MEMORY) — re-run them when the card is free.
+- **Linux:** capture with `MOME_CHROME=/usr/bin/chromium MOME_CHROME_HEADED=1 xvfb-run -a pnpm qa …` (Vulkan
+  WebGPU), the RAM guard reads MemAvailable, the lock lives in `/tmp/map-of-middle-earth/`.
+
 ## Static world locked for V1 (S4.5)
 - **Lock:** `data/qa/lock-v1.json` = pixel sha256 of the 12 `lock-v1` sentinels (overviews day / night, shire,
   mordor, erebor / hobbiton / rivendell / argonath / lake-town close, minas-tirith-night, minas-morgul-beam,
