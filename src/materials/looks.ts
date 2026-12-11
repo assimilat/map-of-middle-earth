@@ -3,6 +3,7 @@ import { tsl, type TslNode } from './tsl.ts';
 
 const { clamp, float, int, max, mix, smoothstep, texture, vec3 } = tsl;
 import looksJson from '../../data/world/looks.json';
+import looksOrthoJson from '../../data/world/looks-ortho.json';
 import type { World } from '../world/World.ts';
 
 type N = TslNode;
@@ -61,8 +62,31 @@ const SNOW_RANGE = 20;
 
 const DEFAULT_ROCK = '#77726a';
 
+/**
+ * Named ground-look overrides (data/world/looks-ortho.json `looks.<name>.regions.<id>.ground`): partial
+ * region grounds merged over looks.json (a given `spots` list replaces the region's list). Only the ortho
+ * map render selects one (`?ortho=1&look=<name>`, tools/capture/ortho.ts --look), so the stills and the
+ * film always see looks.json unchanged. Set by boot before any material is built; never changes afterwards.
+ */
+let groundOverride: Record<string, Partial<GroundJson>> | null = null;
+export function setGroundLookOverride(name: string | null): void {
+  if (!name) {
+    groundOverride = null;
+    return;
+  }
+  const set = (looksOrthoJson.looks as unknown as Record<string, { regions: Record<string, { ground?: Partial<GroundJson> }> }>)[name];
+  if (!set) throw new Error(`looks-ortho.json has no look '${name}' (known: ${Object.keys(looksOrthoJson.looks).join(', ')})`);
+  groundOverride = {};
+  for (const [id, r] of Object.entries(set.regions)) {
+    if (!(id in looksJson.regions)) throw new Error(`looks-ortho.json look '${name}': unknown region '${id}'`);
+    if (r.ground) groundOverride[id] = r.ground;
+  }
+}
+
 function groundJson(id: string): GroundJson {
-  return (looksJson.regions as unknown as Record<string, { ground: GroundJson }>)[id].ground;
+  const g = (looksJson.regions as unknown as Record<string, { ground: GroundJson }>)[id].ground;
+  const o = groundOverride?.[id];
+  return o ? { ...g, ...o } : g;
 }
 
 /** linear 0..1 → sRGB byte through a 16k-entry table (well under half an LSB of error) */

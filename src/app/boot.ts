@@ -30,6 +30,7 @@ import { RouteSystem } from '../route/RouteSystem.ts';
 import { TitleSystem, titleSubjects } from '../titles/TitleSystem.ts';
 import { loadFilmFonts } from '../titles/fonts.ts';
 import { ORTHO } from '../render/ortho.ts';
+import { setGroundLookOverride } from '../materials/looks.ts';
 
 /**
  * Load the world and register every system. Order matters: environment first (writes the shared
@@ -196,6 +197,8 @@ export async function boot(canvas: HTMLCanvasElement, status: HTMLElement, param
   const filmMode = params.has('film');
   // ortho tiles (tools/capture/ortho.ts): decided before any material is built (render/ortho.ts)
   ORTHO.on = params.has('ortho') && !filmMode;
+  // the map render's own ground look (data/world/looks-ortho.json); stills and the film keep looks.json
+  setGroundLookOverride(ORTHO.on ? params.get('look') : null);
 
   try {
     const built = await buildWorld(engine, quality, shots, status, filmMode);

@@ -4,7 +4,7 @@
  * mode (`?ortho=1`, src/render/ortho.ts) and builds every coarser level by 2× downsampling.
  *
  *   pnpm ortho [--km-per-px 0.25] [--tile 512] [--gutter 32] [--spp 16] [--quality final]
- *              [--vertical 4] [--sun 160,58] [--haze 0.35] [--eye 250] [--clouds]
+ *              [--vertical 4] [--sun 160,58] [--haze 0.35] [--eye 250] [--clouds] [--look map|none]
  *              [--frame xMin,xMax,yMin,yMax] [--out dir] [--only c_r,c_r] [--force] [--budget 9] [--port 5299]
  *   pnpm ortho --pyramid --out dir          (only rebuild the coarser levels from the top level)
  *
@@ -20,6 +20,7 @@
  *
  * One invocation = one bounded capture session; with --budget N (minutes, default 9) it stops after N minutes
  * and exits 75 ("call again": existing tiles are kept and skipped). Exit 0 = the pyramid is complete.
+ * --look: the map's ground-look override (data/world/looks-ortho.json, default 'map'; 'none' = the V1 looks.json).
  * Rendered tiles are derived from third-party data: never commit them.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -44,6 +45,7 @@ interface Args {
   haze: number;
   eye: number;
   clouds: boolean;
+  look: string | null;
   frame: [number, number, number, number] | null;
   out: string;
   only: string[] | null;
@@ -65,6 +67,7 @@ function parseArgs(argv: string[]): Args {
     haze: ORTHO_DEFAULTS.haze,
     eye: ORTHO_DEFAULTS.eyeKm,
     clouds: false,
+    look: 'map',
     frame: null,
     out: join('renders', 'ortho', 'latest'),
     only: null,
@@ -87,6 +90,7 @@ function parseArgs(argv: string[]): Args {
     else if (k === '--haze') a.haze = Number(v());
     else if (k === '--eye') a.eye = Number(v());
     else if (k === '--clouds') a.clouds = true;
+    else if (k === '--look') a.look = v() === 'none' ? null : argv[i];
     else if (k === '--frame') a.frame = nums(v()) as Args['frame'];
     else if (k === '--out') a.out = v();
     else if (k === '--only') a.only = v().split(',');
@@ -201,6 +205,8 @@ async function main(): Promise<void> {
     haze: args.haze,
     eyeKm: args.eye,
     clouds: args.clouds,
+    // absent = the V1 looks.json (tiles rendered before --look existed)
+    ...(args.look ? { look: args.look } : {}),
   };
   if (prev && JSON.stringify(prev.settings) !== JSON.stringify(settings) && !args.force)
     throw new Error(`ortho: ${args.out} holds tiles of other settings (${JSON.stringify(prev.settings)}): use another --out or --force`);
@@ -234,7 +240,7 @@ async function main(): Promise<void> {
         .toFile(join(args.out, String(top.z), `${c}_${r}.png`));
     });
     try {
-      await bootCapturePage(session, args.quality, '&ortho=1');
+      await bootCapturePage(session, args.quality, `&ortho=1${args.look ? `&look=${encodeURIComponent(args.look)}` : ''}`);
       const i = await page.evaluate(() => window.__mm!.info());
       info = i;
       chrome = await browserVersion(ctx);
