@@ -48,7 +48,7 @@
     { "id": "fornost", "name": "Fornost", "kind": "landmark", "tier": "B", "canonical": [608.3, 1125.2], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 6, "region": "eriador", "content": "v2" },
     { "id": "annuminas", "name": "Annúminas", "kind": "landmark", "tier": "B", "canonical": [532.8, 1120.8], "src": "L", "displayOffsetKm": [0, 0], "footprintKm": 5, "region": "eriador", "content": "v2" },
     { "id": "carn-dum", "name": "Carn Dûm", "kind": "landmark", "tier": "B", "canonical": [743.7, 1314.8], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 6, "region": "north", "content": "v2" },
-    { "id": "tharbad", "name": "Tharbad", "kind": "landmark", "tier": "B", "canonical": [656.3, 901.1], "src": "P", "displayOffsetKm": [0, 0], "footprintKm": 5, "region": "enedwaith", "onRiver": true, "content": "v2" },
+    { "id": "tharbad", "name": "Tharbad", "kind": "landmark", "tier": "B", "canonical": [656.3, 901.1], "src": "P", "displayOffsetKm": [1.14, -0.9], "footprintKm": 5, "region": "enedwaith", "onRiver": true, "content": "v2" },
     { "id": "gundabad", "name": "Mount Gundabad", "kind": "landmark", "tier": "B", "canonical": [939.4, 1254.7], "src": "L", "displayOffsetKm": [0, 0], "footprintKm": 7, "region": "north", "content": "v2" },
     { "id": "dunharrow", "name": "Dunharrow", "kind": "landmark", "tier": "B", "canonical": [866.0, 713.0], "src": "E", "displayOffsetKm": [0, 0], "footprintKm": 5, "region": "rohan", "content": "v2" },
     { "id": "carrock", "name": "The Carrock", "kind": "landmark", "tier": "B", "canonical": [1038.1, 1087.5], "src": "P", "displayOffsetKm": [4.6, -1.2], "footprintKm": 6, "region": "wilderland", "onRiver": true, "content": "v2" },
